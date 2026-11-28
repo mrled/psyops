@@ -6,7 +6,10 @@ ssh_authorized_keys_users:
   root: "{{ global_personal_ssh_keys }}"
   mrl: "{{ global_personal_ssh_keys }}"
 
-mindless_ssh_authorized_keys: "{{ global_personal_ssh_keys }}"
+mindless_ssh_authorized_keys_extras:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBS9fQfkgWpzD3vQuV3HKRGjxdP9QHOnwcSczq3unUv3 herdr-mobile-copland-2026
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN8K4t/arKGuwPea+QwyQIPvOuPGcsT21NQq0C08v9pP herdr-mobile-neurofornia-2026
+mindless_ssh_authorized_keys: "{{ global_personal_ssh_keys + mindless_ssh_authorized_keys_extras }}"
 mindless_1password_service_account_token: "{{ vault_1password_service_account_token_understatement_agents }}"
 
 workstation_fedora_headless: false
