@@ -66,7 +66,6 @@
     - "{{ seedbox_sonarr_config_dir }}"
     - "{{ seedbox_radarr_config_dir }}"
     - "{{ seedbox_hydra2_config_dir }}"
-    - "{{ seedbox_cops_config_dir }}"
     - "{{ seedbox_transmission_config_dir }}"
     - "{{ seedbox_jackett_config_dir }}"
     - "{{ seedbox_heimdall_config_dir }}"

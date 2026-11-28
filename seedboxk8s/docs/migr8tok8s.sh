@@ -9,14 +9,13 @@ overwrite=
 confdir=/seedboxmedia/seedboxconf
 
 # Everything we care about:
-# tobackup="cops ersatztv heimdall hydra2 jackett lazylibrarian lidarr plex radarr sabnzbd shhh sonarr stash tautulli transmission"
+# tobackup="ersatztv heimdall hydra2 jackett lazylibrarian lidarr plex radarr sabnzbd shhh sonarr stash tautulli transmission"
 # What we're migrating for now:
-tobackup="cops heimdall hydra2 lazylibrarian lidarr radarr sabnzbd shhh sonarr stash tautulli transmission"
+tobackup="heimdall hydra2 lazylibrarian lidarr radarr sabnzbd shhh sonarr stash tautulli transmission"
 # Remaining:
 # tobackup="ersatztv plex"
 
 # Everything:
-# 2.5M	/seedboxmedia/seedboxconf/cops
 # 44M	/seedboxmedia/seedboxconf/ersatztv
 # 16M	/seedboxmedia/seedboxconf/heimdall
 # 649M	/seedboxmedia/seedboxconf/hydra2

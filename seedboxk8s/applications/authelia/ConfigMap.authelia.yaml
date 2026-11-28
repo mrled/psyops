@@ -100,7 +100,6 @@ data:
             - bindery.${productionClusterFqdn}
             - bk2.${productionClusterFqdn}
             - bookorbit.${productionClusterFqdn}
-            - cops.${productionClusterFqdn}
             - ersatztv.${productionClusterFqdn}
             - grafana.${productionClusterFqdn}
 
