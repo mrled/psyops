@@ -43,6 +43,29 @@ The token is supplied through stdin, with secret logs and diffs disabled.
 Podman's default secret store is not encrypted; the host account and root are trusted.
 The `op` CLI and wrapper are not configured by this role.
 
+## Browsers
+
+The image includes full Firefox and Chromium, plus Xvfb, Openbox,
+`xdotool`, and `scrot` for headed browser interaction on a virtual desktop.
+No desktop session or remote-desktop listener is started automatically.
+
+As the container developer, start a shell with a virtual display and session bus:
+
+```sh
+xvfb-run -a -s '-screen 0 1440x900x24 -nolisten tcp' dbus-run-session -- sh
+```
+
+Within that shell:
+
+```sh
+openbox &
+firefox &  # Or: chromium &
+# Drive the desktop with xdotool; capture it with:
+scrot /tmp/desktop.png
+```
+
+Keep the enclosing shell open while using the desktop.
+
 ## SSH keys
 
 The `authorized_keys` file is mounted into the container

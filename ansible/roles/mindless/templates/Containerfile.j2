@@ -9,11 +9,13 @@ RUN dnf install -y \
         chromium \
         cargo \
         curl \
+        dbus-x11 \
         dejavu-sans-mono-fonts \
         diffutils \
         fd-find \
         file \
         findutils \
+        firefox \
         gcc \
         gcc-c++ \
         git \
@@ -34,6 +36,7 @@ RUN dnf install -y \
         nodejs-npm \
         openssh-server \
         openssh-clients \
+        openbox \
         patch \
         procps-ng \
         python3 \
@@ -41,6 +44,7 @@ RUN dnf install -y \
         ruby \
         rubygems \
         rust \
+        scrot \
         shadow-utils \
         squid \
         sudo \
@@ -50,6 +54,9 @@ RUN dnf install -y \
         unzip \
         util-linux \
         which \
+        xdotool \
+        xorg-x11-server-Xvfb \
+        xorg-x11-xauth \
         xz \
         zsh \
     && dnf clean all
