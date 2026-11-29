@@ -9,6 +9,8 @@ As the host account: `podman exec -it --user mindless mindless zsh`
 Keep work under `/workspace/home`, the developer-owned subtree of `mindless-workspace`.
 `/etc/mindless/config` is bind-mounted read-only inside
 and is the only image build context.
+The container's separate machine ID is stored at `/etc/mindless/config/machine-id`
+and mounted at `/etc/machine-id` so Herdr identity survives container recreation.
 
 As the host user:
 
@@ -28,6 +30,16 @@ After Tailscale enrollment, connect directly using the container's MagicDNS name
 ```sh
 hc machine add mindless@nullyork-mindless.banded-goblin.ts.net --name mindless
 ```
+
+## Herdr lifecycle
+
+Herdr supervises its daemon through its native transient systemd user service.
+The globally enabled `mindless-herdr-bootstrap.service` runs `hc server start`
+on every container boot; transient services do not persist across boots.
+The bootstrap remains active after launching but does not supervise or stop the daemon.
+Container user managers wait for workspace initialization,
+and the developer's linger marker starts its manager without an interactive login.
+The image and bootstrap share `HC_SOCKET`, so `podman exec` clients use the same socket.
 
 ## 1Password service account token
 

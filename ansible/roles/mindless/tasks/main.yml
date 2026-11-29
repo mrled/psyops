@@ -86,6 +86,29 @@
     - /etc/mindless/config
     - "/etc/containers/systemd/users/{{ mindless_uid }}"
 
+# Herdr treats a changed OS machine ID as state copied from another machine.
+- name: Check persistent container machine ID
+  ansible.builtin.stat:
+    path: /etc/mindless/config/machine-id
+  register: mindless_machine_id_file
+
+- name: Generate container machine ID
+  ansible.builtin.command:
+    argv: [systemd-id128, new]
+  when: not mindless_machine_id_file.stat.exists
+  register: mindless_machine_id_generated
+  changed_when: false
+  check_mode: false
+
+- name: Store container machine ID
+  ansible.builtin.copy:
+    content: "{{ mindless_machine_id_generated.stdout | trim }}\n"
+    dest: /etc/mindless/config/machine-id
+    owner: root
+    group: root
+    mode: "0644"
+  when: not mindless_machine_id_file.stat.exists
+
 - name: Install image definition
   ansible.builtin.template:
     src: Containerfile.j2
@@ -104,6 +127,7 @@
     mode: "0644"
   loop:
     - mindless-workspace-init
+    - mindless-user-workspace.conf
     - tailscaled-workspace.conf
     - sshd-workspace.conf
   register: mindless_container_services
@@ -117,9 +141,14 @@
     mode: "0644"
   loop:
     - mindless-workspace.service
-    - herdr-core.service
+    - mindless-herdr-bootstrap.service
     - sshd_config
   register: mindless_container_service_templates
+
+- name: Remove legacy container Herdr wrapper configuration
+  ansible.builtin.file:
+    path: /etc/mindless/config/herdr-core.service
+    state: absent
 
 - name: Install container authorized keys
   ansible.builtin.template:

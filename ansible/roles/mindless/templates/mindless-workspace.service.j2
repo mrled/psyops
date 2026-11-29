@@ -1,7 +1,7 @@
 [Unit]
 Description=Initialize persistent developer workspace
 RequiresMountsFor=/workspace
-Before=herdr-core.service tailscaled.service sshd.service
+Before=tailscaled.service sshd.service
 
 [Service]
 Type=oneshot
