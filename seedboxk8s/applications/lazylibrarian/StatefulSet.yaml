@@ -30,7 +30,7 @@ spec:
               mountPath: /import
       containers:
         # https://github.com/linuxserver/docker-lazylibrarian/releases
-        - image: ghcr.io/linuxserver/lazylibrarian:42c8637a-ls410
+        - image: ghcr.io/linuxserver/lazylibrarian:4fd9995b-ls411
           name: lazylibrarian
           ports:
             - containerPort: 5299
