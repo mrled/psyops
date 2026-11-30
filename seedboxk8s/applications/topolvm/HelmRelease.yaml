@@ -28,6 +28,8 @@ spec:
           lvcreate-options:
             - "-m1"
         # The cl_tagasaw vg is on a single fast SSD
+        # At the time it was created, this was the boot disk; it's now just an externally attached USB SSD
+        # with nothing else on it that we care about so the name is now not accurate
         - name: seedbox-bootdisk-fast-single
           volume-group: cl_tagasaw
           default: false
