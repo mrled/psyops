@@ -1,0 +1,30 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: LidarrIndexer
+metadata:
+  name: lidarr-hydra2
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: true
+  enableInteractiveSearch: true
+  enableRss: true
+  fields:
+  - name: baseUrl
+    value: http://hydra2
+  - name: apiKey
+    valueFrom:
+      secretKeyRef:
+        key: indexer-hydra2-apikey
+        name: arr-shared-credentials
+  - name: categories
+    value:
+    - 3000
+    - 3010
+    - 3020
+    - 3030
+    - 3040
+  implementation: Newznab
+  lidarrRef:
+    name: lidarr
+  name: hydra2
+  priority: 25
+  protocol: usenet

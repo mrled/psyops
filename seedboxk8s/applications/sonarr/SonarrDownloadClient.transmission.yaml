@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: SonarrDownloadClient
+metadata:
+  name: sonarr-transmission
+  namespace: tortuga
+spec:
+  category: TV
+  enable: true
+  host: transmission-http
+  implementation: Transmission
+  name: Transmission
+  port: 80
+  priority: 1
+  protocol: torrent
+  removeCompletedDownloads: true
+  removeFailedDownloads: true
+  sonarrRef:
+    name: sonarr
+  urlBase: /transmission/
+  useSsl: false
+  usernameSecretRef:
+    key: download-client-transmission-username
+    name: arr-shared-credentials
+  passwordSecretRef:
+    key: download-client-transmission-password
+    name: arr-shared-credentials

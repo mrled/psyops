@@ -1,0 +1,832 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Sonarr
+metadata:
+  name: sonarr
+  namespace: tortuga
+spec:
+  connection:
+    apiKeySecretRef:
+      key: sonarr-api-key
+      name: arr-shared-credentials
+    url: http://sonarr.tortuga.svc.cluster.local:80
+  delayProfiles:
+  - bypassIfAboveCustomFormatScore: false
+    bypassIfHighestQuality: true
+    enableTorrent: true
+    enableUsenet: true
+    minimumCustomFormatScore: 0
+    preferredProtocol: usenet
+    torrentDelay: 0
+    usenetDelay: 0
+  downloadClientConfig:
+    autoRedownloadFailed: true
+    autoRedownloadFailedFromInteractiveSearch: true
+    downloadClientWorkingFolders: _UNPACK_|_FAILED_
+    enableCompletedDownloadHandling: true
+  importListConfig:
+    listSyncLevel: disabled
+  indexerConfig:
+    maximumSize: 0
+    minimumAge: 0
+    retention: 0
+    rssSyncInterval: 15
+  mediaManagement:
+    autoUnmonitorPreviouslyDownloadedEpisodes: false
+    chmodFolder: "755"
+    chownGroup: ""
+    copyUsingHardlinks: true
+    createEmptySeriesFolders: false
+    deleteEmptyFolders: false
+    downloadPropersAndRepacks: preferAndUpgrade
+    enableMediaInfo: true
+    episodeTitleRequired: always
+    extraFileExtensions: srt
+    fileDate: none
+    importExtraFiles: false
+    minimumFreeSpaceWhenImporting: 100
+    recycleBin: ""
+    recycleBinCleanupDays: 7
+    rescanAfterRefresh: always
+    setPermissionsLinux: false
+    skipFreeSpaceCheckWhenImporting: false
+    useScriptImport: false
+  naming:
+    animeEpisodeFormat: '{Series Title} - S{season:00}E{episode:00} - {Episode Title}
+      {Quality Full}'
+    colonReplacementFormat: smart
+    dailyEpisodeFormat: '{Series Title} - {Air-Date} - {Episode Title} {Quality Full}'
+    multiEpisodeStyle: extend
+    renameEpisodes: false
+    replaceIllegalCharacters: true
+    seasonFolderFormat: Season {season}
+    seriesFolderFormat: '{Series Title}'
+    specialsFolderFormat: Specials
+    standardEpisodeFormat: '{Series Title} - S{season:00}E{episode:00} - {Episode
+      Title} {Quality Full}'
+  qualityDefinitions:
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Unknown
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: SDTV
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-480p
+  - maxSize: 100
+    minSize: 2
+    preferredSize: 95
+    quality: WEBRip-480p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: DVD
+  - maxSize: 100
+    minSize: 2
+    preferredSize: 95
+    quality: Bluray-480p
+  - maxSize: 100
+    minSize: 2
+    preferredSize: 95
+    quality: Bluray-576p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: HDTV-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: HDTV-1080p
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: Raw-HD
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-720p
+  - maxSize: 130
+    minSize: 3
+    preferredSize: 125
+    quality: WEBRip-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Bluray-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-1080p
+  - maxSize: 130
+    minSize: 4
+    preferredSize: 125
+    quality: WEBRip-1080p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Bluray-1080p
+  - maxSize: 0
+    minSize: 35
+    preferredSize: 0
+    quality: Bluray-1080p Remux
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: HDTV-2160p
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: WEBDL-2160p
+  - maxSize: 0
+    minSize: 35
+    preferredSize: 0
+    quality: WEBRip-2160p
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: Bluray-2160p
+  - maxSize: 0
+    minSize: 35
+    preferredSize: 0
+    quality: Bluray-2160p Remux
+  qualityProfiles:
+  - cutoff: SDTV
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: true
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: true
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 2
+          name: DVD
+      - allowed: true
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: true
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: Any
+    upgradeAllowed: true
+  - cutoff: SDTV
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: true
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: true
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 2
+          name: DVD
+      - allowed: true
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: true
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: SD
+    upgradeAllowed: true
+  - cutoff: HDTV-720p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 2
+          name: DVD
+      - allowed: false
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: false
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD-720p
+    upgradeAllowed: true
+  - cutoff: HDTV-1080p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 2
+          name: DVD
+      - allowed: false
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: false
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD-1080p
+    upgradeAllowed: true
+  - cutoff: HDTV-2160p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 2
+          name: DVD
+      - allowed: false
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: false
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: true
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: true
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: true
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: Ultra-HD
+    upgradeAllowed: true
+  - cutoff: HDTV-720p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 2
+          name: DVD
+      - allowed: false
+        quality:
+          id: 13
+          name: Bluray-480p
+      name: DVD
+    - allowed: false
+      quality:
+        id: 22
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-1080p Remux
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-2160p Remux
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD - 720p/1080p
+    upgradeAllowed: true
+  reconcile:
+    driftPolicy: observe
+  remotePathMappings:
+  - host: rtorrent
+    localPath: /media/
+    remotePath: /downloads/
+  rootFolders:
+  - path: /media/TV
+  ui:
+    enableColorImpairedMode: false
+    firstDayOfWeek: 0
+    longDateFormat: dddd, MMMM D YYYY
+    shortDateFormat: MMM D YYYY
+    showRelativeDates: true
+    theme: auto
+    timeFormat: h(:mm)a
+    uiLanguage: 1

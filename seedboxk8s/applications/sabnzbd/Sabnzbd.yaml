@@ -1,0 +1,178 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Sabnzbd
+metadata:
+  name: sabnzbd
+  namespace: tortuga
+spec:
+  categories:
+  - name: '*'
+    postProcessing: delete
+    priority: normal
+    script: Default
+  - name: software
+    priority: default
+    script: Default
+  - name: music
+    priority: default
+    script: Default
+  - name: movies
+    priority: default
+    script: Default
+  - name: tv
+    priority: default
+    script: Default
+  - name: trix
+    priority: default
+    script: Default
+  - name: books
+    priority: default
+    script: Default
+  connection:
+    apiKeySecretRef:
+      key: download-client-sabnzbd-apikey
+      name: arr-shared-credentials
+    url: http://sabnzbd.tortuga.svc.cluster.local:80
+  folders:
+    completeDir: /media/usenet/completes
+    incompleteDir: /media/usenet/incompletes
+  general:
+    allowProperDuplicates: true
+    autoSort: false
+    cacheLimit: 1G
+    deobfuscateFinalFilenames: false
+    directUnpack: true
+    duplicateDetection: "off"
+    enableAllPar: false
+    enableRecursive: true
+    encryptedRarAction: pause
+    failHopelessJobs: true
+    flatUnpack: false
+    historyRetention: all
+    historyRetentionNumber: 1
+    hostWhitelist:
+    - sabnzbd
+    - sabnzbd.${productionClusterFqdn}
+    ignoreSamples: false
+    pauseOnPostProcessing: false
+    preCheck: false
+    preQueueScript: None
+    propagationDelay: 0
+    queueCompleteScript: None
+    safePostProcessing: true
+    scriptCanFail: false
+    sfvCheck: true
+    smartDuplicateDetection: "off"
+    topOnly: false
+    unwantedExtensionsAction: "off"
+    unwantedExtensionsMode: blocklist
+  reconcile:
+    driftPolicy: observe
+  servers:
+  - connections: 20
+    enable: true
+    host: us.newsdemon.com
+    name: us.newsdemon.com
+    optional: false
+    port: 563
+    priority: 0
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: minimal
+    timeout: 60
+    usernameSecretRef:
+      key: server-us.newsdemon.com-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-us.newsdemon.com-password
+      name: arr-shared-credentials
+  - connections: 40
+    enable: true
+    host: news.usenet.farm
+    name: news.usenet.farm
+    optional: false
+    port: 443
+    priority: 50
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: strict
+    timeout: 60
+    usernameSecretRef:
+      key: server-news.usenet.farm-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-news.usenet.farm-password
+      name: arr-shared-credentials
+  - connections: 8
+    enable: true
+    host: usnews.blocknews.net
+    name: usnews.blocknews.net
+    optional: false
+    port: 563
+    priority: 80
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: strict
+    timeout: 60
+    usernameSecretRef:
+      key: server-usnews.blocknews.net-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-usnews.blocknews.net-password
+      name: arr-shared-credentials
+  - connections: 20
+    enable: true
+    host: news.vipernews.com
+    name: news.vipernews.com
+    optional: false
+    port: 563
+    priority: 65
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: strict
+    timeout: 60
+    usernameSecretRef:
+      key: server-news.vipernews.com-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-news.vipernews.com-password
+      name: arr-shared-credentials
+  - connections: 200
+    enable: true
+    host: reader.xsnews.nl
+    name: reader.xsnews.nl
+    optional: false
+    port: 563
+    priority: 75
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: strict
+    timeout: 60
+    usernameSecretRef:
+      key: server-reader.xsnews.nl-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-reader.xsnews.nl-password
+      name: arr-shared-credentials
+  - connections: 50
+    enable: true
+    host: news.astraweb.com
+    name: news.astraweb.com
+    optional: false
+    port: 563
+    priority: 75
+    required: false
+    retention: 0
+    ssl: true
+    sslVerify: strict
+    timeout: 60
+    usernameSecretRef:
+      key: server-news.astraweb.com-username
+      name: arr-shared-credentials
+    passwordSecretRef:
+      key: server-news.astraweb.com-password
+      name: arr-shared-credentials

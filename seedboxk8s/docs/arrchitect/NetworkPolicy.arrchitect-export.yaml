@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-arrchitect-export
+  namespace: tortuga
+spec:
+  # Temporarily allow export Pods to reach any application in tortuga.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              arrchitect-export: "true"

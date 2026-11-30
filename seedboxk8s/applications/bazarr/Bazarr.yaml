@@ -1,0 +1,115 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Bazarr
+metadata:
+  name: bazarr
+  namespace: tortuga
+spec:
+  connection:
+    apiKeySecretRef:
+      key: bazarr-api-key
+      name: arr-shared-credentials
+    url: http://bazarr.tortuga.svc.cluster.local:80
+  general:
+    adaptiveSearching: true
+    adaptiveSearchingDelay: 3w
+    adaptiveSearchingDelta: 1w
+    chmod: "0664"
+    chmodEnabled: true
+    daysToUpgradeSubs: 7
+    embeddedSubtitlesParser: ffprobe
+    hiExtension: hi
+    ignoreAssSubs: false
+    ignorePgsSubs: false
+    ignoreVobsubSubs: false
+    minimumScore: 90
+    minimumScoreMovie: 70
+    movieDefaultProfile: English
+    movieTagEnabled: false
+    multithreading: true
+    postprocessingThreshold: 90
+    postprocessingThresholdMovie: 70
+    seriesDefaultProfile: English
+    seriesTagEnabled: true
+    subfolder: current
+    upgradeFrequency: 12
+    upgradeManual: true
+    upgradeSubs: true
+    useEmbeddedSubs: true
+    usePostprocessing: false
+    usePostprocessingThreshold: false
+    usePostprocessingThresholdMovie: false
+    useRadarr: true
+    useScenename: true
+    useSonarr: true
+    utf8Encode: true
+    wantedSearchFrequency: 6
+    wantedSearchFrequencyMovie: 6
+  languages:
+    enabled:
+    - en
+    profiles:
+    - cutoff: any
+      items:
+      - audioExclude: false
+        audioOnlyInclude: false
+        forced: false
+        hi: false
+        language: en
+      - audioExclude: false
+        audioOnlyInclude: false
+        forced: true
+        hi: false
+        language: en
+      name: English
+      originalFormat: true
+      profileId: 1
+  providers:
+  - name: opensubtitlescom
+    settings:
+    - name: include_ai_translated
+      value: "false"
+    - name: include_machine_translated
+      value: "false"
+    - name: password
+      valueFrom:
+        secretKeyRef:
+          key: provider-opensubtitlescom-password
+          name: arr-shared-credentials
+    - name: use_hash
+      value: "true"
+    - name: username
+      value: mrled
+  - name: supersubtitles
+  - name: yifysubtitles
+  - name: tvsubtitles
+  radarrConnection:
+    apiKeySecretRef:
+      key: radarr-api-key
+      name: arr-shared-credentials
+    fullUpdate: Daily
+    host: radarr
+    httpTimeout: 60
+    onlyMonitored: false
+    port: 80
+    ssl: false
+    syncInterval: 60
+  reconcile:
+    driftPolicy: observe
+  sonarrConnection:
+    apiKeySecretRef:
+      key: sonarr-api-key
+      name: arr-shared-credentials
+    excludeSeasonZero: false
+    fullUpdate: Daily
+    host: sonarr
+    httpTimeout: 60
+    onlyMonitored: false
+    port: 80
+    ssl: false
+    syncInterval: 60
+  subSync:
+    subsyncMovieThreshold: 70
+    subsyncThreshold: 90
+    useSubsync: true
+    useSubsyncMovieThreshold: false
+    useSubsyncThreshold: false

@@ -1,0 +1,1046 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Radarr
+metadata:
+  name: radarr
+  namespace: tortuga
+spec:
+  connection:
+    apiKeySecretRef:
+      key: radarr-api-key
+      name: arr-shared-credentials
+    url: http://radarr.tortuga.svc.cluster.local:80
+  delayProfiles:
+  - bypassIfAboveCustomFormatScore: false
+    bypassIfHighestQuality: true
+    enableTorrent: true
+    enableUsenet: true
+    minimumCustomFormatScore: 0
+    preferredProtocol: usenet
+    torrentDelay: 0
+    usenetDelay: 0
+  downloadClientConfig:
+    autoRedownloadFailed: true
+    autoRedownloadFailedFromInteractiveSearch: true
+    checkForFinishedDownloadInterval: 1
+    downloadClientWorkingFolders: _UNPACK_|_FAILED_
+    enableCompletedDownloadHandling: true
+  importListConfig:
+    listSyncLevel: disabled
+  indexerConfig:
+    allowHardcodedSubs: false
+    availabilityDelay: 0
+    maximumSize: 0
+    minimumAge: 0
+    preferIndexerFlags: false
+    retention: 0
+    rssSyncInterval: 30
+  mediaManagement:
+    autoRenameFolders: false
+    autoUnmonitorPreviouslyDownloadedMovies: false
+    chmodFolder: "755"
+    chownGroup: ""
+    copyUsingHardlinks: true
+    createEmptyMovieFolders: false
+    deleteEmptyFolders: false
+    downloadPropersAndRepacks: preferAndUpgrade
+    enableMediaInfo: true
+    extraFileExtensions: srt
+    fileDate: none
+    importExtraFiles: false
+    minimumFreeSpaceWhenImporting: 100
+    pathsDefaultStatic: false
+    recycleBin: ""
+    recycleBinCleanupDays: 7
+    rescanAfterRefresh: always
+    setPermissionsLinux: false
+    skipFreeSpaceCheckWhenImporting: false
+    useScriptImport: false
+  metadataConfig:
+    certificationCountry: us
+  naming:
+    colonReplacementFormat: delete
+    movieFolderFormat: '{Movie Title} ({Release Year})'
+    renameMovies: false
+    replaceIllegalCharacters: true
+    standardMovieFormat: '{Movie Title} ({Release Year}) {Quality Full}'
+  qualityDefinitions:
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Unknown
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WORKPRINT
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: CAM
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: TELESYNC
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: TELECINE
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: REGIONAL
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: DVDSCR
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: SDTV
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: DVD
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: DVD-R
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-480p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBRip-480p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Bluray-480p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Bluray-576p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: HDTV-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBRip-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: Bluray-720p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: HDTV-1080p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBDL-1080p
+  - maxSize: 100
+    minSize: 0
+    preferredSize: 95
+    quality: WEBRip-1080p
+  - maxSize: 152.3
+    minSize: 0
+    preferredSize: 147
+    quality: Bluray-1080p
+  - maxSize: 149.4
+    minSize: 0
+    preferredSize: 144
+    quality: Remux-1080p
+  - maxSize: 283.7
+    minSize: 0
+    preferredSize: 148.1
+    quality: HDTV-2160p
+  - maxSize: 280.3
+    minSize: 0
+    preferredSize: 150
+    quality: WEBDL-2160p
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: WEBRip-2160p
+  - maxSize: 280.3
+    minSize: 0
+    preferredSize: 150
+    quality: Bluray-2160p
+  - maxSize: 277.7
+    minSize: 0
+    preferredSize: 152.9
+    quality: Remux-2160p
+  - maxSize: 279.7
+    minSize: 0
+    preferredSize: 158
+    quality: BR-DISK
+  - maxSize: 279
+    minSize: 0
+    preferredSize: 160.9
+    quality: Raw-HD
+  qualityProfiles:
+  - cutoff: WEB 2160p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: true
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: true
+      quality:
+        id: 25
+        name: CAM
+    - allowed: true
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: true
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: true
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: true
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: true
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: true
+      quality:
+        id: 2
+        name: DVD
+    - allowed: true
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: true
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: true
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: true
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: true
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: true
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: true
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: true
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: true
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: true
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: Any
+    upgradeAllowed: true
+  - cutoff: Bluray-480p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: true
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: true
+      quality:
+        id: 25
+        name: CAM
+    - allowed: true
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: true
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: true
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: true
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: true
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: true
+      quality:
+        id: 2
+        name: DVD
+    - allowed: false
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: true
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: true
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: true
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: false
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: SD
+    upgradeAllowed: true
+  - cutoff: Bluray-720p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: false
+      quality:
+        id: 25
+        name: CAM
+    - allowed: false
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: false
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: false
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: false
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      quality:
+        id: 2
+        name: DVD
+    - allowed: false
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: false
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD-720p
+    upgradeAllowed: true
+  - cutoff: Bluray-1080p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: false
+      quality:
+        id: 25
+        name: CAM
+    - allowed: false
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: false
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: false
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: false
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      quality:
+        id: 2
+        name: DVD
+    - allowed: false
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: true
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: false
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: false
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD-1080p
+    upgradeAllowed: true
+  - cutoff: Remux-2160p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: false
+      quality:
+        id: 25
+        name: CAM
+    - allowed: false
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: false
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: false
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: false
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      quality:
+        id: 2
+        name: DVD
+    - allowed: false
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: false
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: false
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: false
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: false
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: false
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: false
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: false
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: true
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: true
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: true
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: true
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: false
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: Ultra-HD
+    upgradeAllowed: true
+  - cutoff: Bluray-720p
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      quality:
+        id: 24
+        name: WORKPRINT
+    - allowed: false
+      quality:
+        id: 25
+        name: CAM
+    - allowed: false
+      quality:
+        id: 26
+        name: TELESYNC
+    - allowed: false
+      quality:
+        id: 27
+        name: TELECINE
+    - allowed: false
+      quality:
+        id: 29
+        name: REGIONAL
+    - allowed: false
+      quality:
+        id: 28
+        name: DVDSCR
+    - allowed: false
+      quality:
+        id: 1
+        name: SDTV
+    - allowed: false
+      quality:
+        id: 2
+        name: DVD
+    - allowed: false
+      quality:
+        id: 23
+        name: DVD-R
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 12
+          name: WEBRip-480p
+      - allowed: false
+        quality:
+          id: 8
+          name: WEBDL-480p
+      name: WEB 480p
+    - allowed: false
+      quality:
+        id: 20
+        name: Bluray-480p
+    - allowed: false
+      quality:
+        id: 21
+        name: Bluray-576p
+    - allowed: true
+      quality:
+        id: 4
+        name: HDTV-720p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 14
+          name: WEBRip-720p
+      - allowed: true
+        quality:
+          id: 5
+          name: WEBDL-720p
+      name: WEB 720p
+    - allowed: true
+      quality:
+        id: 6
+        name: Bluray-720p
+    - allowed: true
+      quality:
+        id: 9
+        name: HDTV-1080p
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 15
+          name: WEBRip-1080p
+      - allowed: true
+        quality:
+          id: 3
+          name: WEBDL-1080p
+      name: WEB 1080p
+    - allowed: true
+      quality:
+        id: 7
+        name: Bluray-1080p
+    - allowed: true
+      quality:
+        id: 30
+        name: Remux-1080p
+    - allowed: false
+      quality:
+        id: 16
+        name: HDTV-2160p
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: WEBRip-2160p
+      - allowed: false
+        quality:
+          id: 18
+          name: WEBDL-2160p
+      name: WEB 2160p
+    - allowed: false
+      quality:
+        id: 19
+        name: Bluray-2160p
+    - allowed: true
+      quality:
+        id: 31
+        name: Remux-2160p
+    - allowed: false
+      quality:
+        id: 22
+        name: BR-DISK
+    - allowed: false
+      quality:
+        id: 10
+        name: Raw-HD
+    language: English
+    minFormatScore: 0
+    minUpgradeFormatScore: 1
+    name: HD - 720p/1080p
+    upgradeAllowed: true
+  reconcile:
+    driftPolicy: observe
+  remotePathMappings:
+  - host: rtorrent
+    localPath: /media/
+    remotePath: /downloads/
+  rootFolders:
+  - path: /media/Movies
+  ui:
+    enableColorImpairedMode: false
+    firstDayOfWeek: 0
+    longDateFormat: dddd, MMMM D YYYY
+    movieInfoLanguage: 1
+    movieRuntimeFormat: hoursMinutes
+    shortDateFormat: MMM D YYYY
+    showRelativeDates: true
+    theme: auto
+    timeFormat: h(:mm)a
+    uiLanguage: 1

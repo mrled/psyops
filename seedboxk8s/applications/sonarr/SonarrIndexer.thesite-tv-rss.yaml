@@ -1,0 +1,21 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: SonarrIndexer
+metadata:
+  name: sonarr-thesite-tv-rss
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: false
+  enableInteractiveSearch: false
+  enableRss: true
+  fields:
+  - name: baseUrl
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-thesite-tv-rss-baseurl
+  implementation: TorrentRssIndexer
+  name: TS TV
+  priority: 25
+  protocol: torrent
+  sonarrRef:
+    name: sonarr

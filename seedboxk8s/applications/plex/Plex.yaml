@@ -1,0 +1,140 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Plex
+metadata:
+  name: plex
+  namespace: tortuga
+spec:
+  connection:
+    tokenSecretRef:
+      key: plex-token
+      name: arr-shared-credentials
+    url: http://plex.tortuga.svc.cluster.local:32400
+  libraries:
+  - agent: tv.plex.agents.movie
+    language: en-US
+    name: "\U0001F52E Movies"
+    paths:
+    - /media/Movies
+    scanner: Plex Movie
+    type: movie
+  - agent: tv.plex.agents.movie
+    language: en-US
+    name: "\U0001F52E MST3K"
+    paths:
+    - /media/MST3K
+    scanner: Plex Movie
+    type: movie
+  - agent: tv.plex.agents.series
+    language: en-US
+    name: "\U0001F52E MST3K TV"
+    paths:
+    - /media/MST3K-TV
+    scanner: Plex TV Series
+    type: show
+  - agent: tv.plex.agents.series
+    language: en-US
+    name: "\U0001F52E TV Shows"
+    paths:
+    - /media/TV
+    scanner: Plex TV Series
+    type: show
+  - agent: tv.plex.agents.music
+    language: en-US
+    name: "\U0001F52E Audiobooks"
+    paths:
+    - /media/Audiobooks
+    scanner: Plex Music
+    type: artist
+  - agent: tv.plex.agents.music
+    language: en-US
+    name: "\U0001F52E Music"
+    paths:
+    - /media/Music/Library
+    scanner: Plex Music
+    type: artist
+  - agent: com.plexapp.agents.none
+    language: xn
+    name: "\U0001F52E Clips"
+    paths:
+    - /media/Clips
+    scanner: Plex Video Files Scanner
+    type: movie
+  - agent: com.plexapp.agents.none
+    language: xn
+    name: "\U0001F52E Fitness"
+    paths:
+    - /media/Fitness
+    scanner: Plex Video Files Scanner
+    type: movie
+  - agent: com.plexapp.agents.none
+    language: xn
+    name: "\U0001F52E Kids Clips"
+    paths:
+    - /media/KidsClips
+    scanner: Plex Video Files Scanner
+    type: movie
+  - agent: tv.plex.agents.none
+    language: en-US
+    name: "\U0001F52E Music Videos"
+    paths:
+    - /media/MusicVideos
+    scanner: Plex Video Files
+    type: movie
+  - agent: com.plexapp.agents.none
+    language: xn
+    name: "\U0001F52E Shorts"
+    paths:
+    - /media/Shorts
+    scanner: Plex Video Files Scanner
+    type: movie
+  network:
+    customServerAccessUrls: http://tagasaw.home.micahrl.com:32400/
+    enableIPv6: true
+    gdmEnabled: true
+    manualPortMappingMode: true
+    manualPortMappingPort: 64800
+    relayEnabled: true
+    secureConnections: preferred
+    webhooksEnabled: true
+  reconcile:
+    driftPolicy: observe
+  server:
+    allowMediaDeletion: true
+    autoEmptyTrash: true
+    butlerDatabaseBackupPath: /config/Library/Application Support/Plex Media Server/Plug-in
+      Support/Databases
+    butlerEndHour: 5
+    butlerStartHour: 2
+    butlerTaskBackupDatabase: true
+    butlerTaskCleanOldBundles: true
+    butlerTaskCleanOldCacheFiles: true
+    butlerTaskDeepMediaAnalysis: true
+    butlerTaskOptimizeDatabase: true
+    butlerTaskRefreshLibraries: false
+    butlerTaskRefreshLocalMedia: true
+    butlerTaskRefreshPeriodicMetadata: true
+    butlerTaskUpgradeMediaAnalysis: true
+    dlnaEnabled: false
+    enableRemoteAccess: true
+    friendlyName: ${productionClusterFqdn}
+    generateChapterThumbnails: scheduled
+    generateVideoPreviewThumbnails: never
+    libraryScanInterval: 86400
+    logDebug: true
+    logVerbose: false
+    loudnessAnalysis: scheduled
+    scanMyLibraryAutomatically: true
+    scanMyLibraryPartially: true
+    scanMyLibraryPeriodically: true
+    scannerLowPriority: false
+    sendCrashReports: true
+    videoPlayedThreshold: 90
+  transcoder:
+    maxSimultaneousVideoTranscodes: 0
+    transcodeHwEncodingEnabled: true
+    transcodeHwRequested: true
+    transcoderH264BackgroundPreset: veryfast
+    transcoderHevcEncoding: false
+    transcoderQuality: preferSpeed
+    transcoderTempDirectory: /transcode
+    transcoderThrottleBuffer: 60

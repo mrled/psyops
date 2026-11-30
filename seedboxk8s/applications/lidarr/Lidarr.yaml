@@ -1,0 +1,809 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Lidarr
+metadata:
+  name: lidarr
+  namespace: tortuga
+spec:
+  connection:
+    apiKeySecretRef:
+      key: lidarr-api-key
+      name: arr-shared-credentials
+    url: http://lidarr.tortuga.svc.cluster.local:80
+  delayProfiles:
+  - bypassIfAboveCustomFormatScore: false
+    bypassIfHighestQuality: true
+    enableTorrent: true
+    enableUsenet: true
+    minimumCustomFormatScore: 0
+    preferredProtocol: usenet
+    torrentDelay: 0
+    usenetDelay: 0
+  downloadClientConfig:
+    autoRedownloadFailed: true
+    autoRedownloadFailedFromInteractiveSearch: true
+    downloadClientWorkingFolders: _UNPACK_|_FAILED_
+    enableCompletedDownloadHandling: true
+  indexerConfig:
+    maximumSize: 0
+    minimumAge: 0
+    retention: 0
+    rssSyncInterval: 15
+  mediaManagement:
+    allowFingerprinting: newFiles
+    autoUnmonitorPreviouslyDownloadedTracks: false
+    chmodFolder: "755"
+    chownGroup: ""
+    copyUsingHardlinks: true
+    createEmptyArtistFolders: false
+    deleteEmptyFolders: false
+    downloadPropersAndRepacks: preferAndUpgrade
+    enableMediaInfo: true
+    extraFileExtensions: srt
+    fileDate: none
+    importExtraFiles: false
+    minimumFreeSpaceWhenImporting: 100
+    recycleBin: ""
+    recycleBinCleanupDays: 7
+    rescanAfterRefresh: always
+    setPermissionsLinux: false
+    skipFreeSpaceCheckWhenImporting: false
+    useScriptImport: false
+    watchLibraryForChanges: true
+  metadataProfiles:
+  - name: Standard
+    primaryAlbumTypes:
+    - EP
+    - Album
+    releaseStatuses:
+    - Official
+    secondaryAlbumTypes:
+    - Studio
+    - Soundtrack
+  - name: None
+  - name: Single
+    primaryAlbumTypes:
+    - Single
+    releaseStatuses:
+    - Official
+    secondaryAlbumTypes:
+    - Studio
+  - name: Any
+    primaryAlbumTypes:
+    - Other
+    - Broadcast
+    - Single
+    - EP
+    - Album
+    releaseStatuses:
+    - Pseudo-Release
+    - Bootleg
+    - Promotion
+    - Official
+    secondaryAlbumTypes:
+    - Demo
+    - Mixtape/Street
+    - DJ-mix
+    - Remix
+    - Live
+    - Interview
+    - Spokenword
+    - Soundtrack
+    - Compilation
+    - Studio
+  metadataProvider:
+    embedCoverArt: true
+    scrubAudioTags: false
+    writeAudioTags: "no"
+  naming:
+    artistFolderFormat: '{Artist Name}'
+    colonReplacementFormat: smart
+    multiDiscTrackFormat: '{Album Title} ({Release Year})/{Medium Format} {medium:00}/{Artist
+      Name} - {Album Title} - {track:00} - {Track Title}'
+    renameTracks: false
+    replaceIllegalCharacters: true
+    standardTrackFormat: '{Album Title} ({Release Year})/{Artist Name} - {Album Title}
+      - {track:00} - {Track Title}'
+  qualityDefinitions:
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: Unknown
+  - maxSize: 10
+    minSize: 0
+    preferredSize: 5
+    quality: MP3-8
+  - maxSize: 20
+    minSize: 0
+    preferredSize: 15
+    quality: MP3-16
+  - maxSize: 30
+    minSize: 0
+    preferredSize: 25
+    quality: MP3-24
+  - maxSize: 40
+    minSize: 0
+    preferredSize: 35
+    quality: MP3-32
+  - maxSize: 45
+    minSize: 0
+    preferredSize: 40
+    quality: MP3-40
+  - maxSize: 55
+    minSize: 0
+    preferredSize: 50
+    quality: MP3-48
+  - maxSize: 65
+    minSize: 0
+    preferredSize: 60
+    quality: MP3-56
+  - maxSize: 75
+    minSize: 0
+    preferredSize: 70
+    quality: MP3-64
+  - maxSize: 95
+    minSize: 0
+    preferredSize: 90
+    quality: MP3-80
+  - maxSize: 110
+    minSize: 0
+    preferredSize: 105
+    quality: MP3-96
+  - maxSize: 125
+    minSize: 0
+    preferredSize: 120
+    quality: MP3-112
+  - maxSize: 140
+    minSize: 0
+    preferredSize: 135
+    quality: MP3-128
+  - maxSize: 175
+    minSize: 0
+    preferredSize: 170
+    quality: OGG Vorbis Q5
+  - maxSize: 175
+    minSize: 0
+    preferredSize: 170
+    quality: MP3-160
+  - maxSize: 210
+    minSize: 0
+    preferredSize: 205
+    quality: MP3-192
+  - maxSize: 210
+    minSize: 0
+    preferredSize: 205
+    quality: OGG Vorbis Q6
+  - maxSize: 210
+    minSize: 0
+    preferredSize: 205
+    quality: AAC-192
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: WMA
+  - maxSize: 245
+    minSize: 0
+    preferredSize: 240
+    quality: MP3-224
+  - maxSize: 245
+    minSize: 0
+    preferredSize: 240
+    quality: OGG Vorbis Q7
+  - maxSize: 280
+    minSize: 0
+    preferredSize: 275
+    quality: MP3-VBR-V2
+  - maxSize: 280
+    minSize: 0
+    preferredSize: 275
+    quality: MP3-256
+  - maxSize: 280
+    minSize: 0
+    preferredSize: 275
+    quality: OGG Vorbis Q8
+  - maxSize: 280
+    minSize: 0
+    preferredSize: 275
+    quality: AAC-256
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: MP3-VBR-V0
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: AAC-VBR
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: MP3-320
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: OGG Vorbis Q9
+  - maxSize: 350
+    minSize: 0
+    preferredSize: 345
+    quality: AAC-320
+  - maxSize: 550
+    minSize: 0
+    preferredSize: 545
+    quality: OGG Vorbis Q10
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: ALAC
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: FLAC
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: APE
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: WavPack
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: FLAC 24bit
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 895
+    quality: ALAC 24bit
+  - maxSize: 0
+    minSize: 0
+    preferredSize: 0
+    quality: WAV
+  qualityProfiles:
+  - cutoff: Unknown
+    cutoffFormatScore: 0
+    items:
+    - allowed: true
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 32
+          name: MP3-8
+      - allowed: true
+        quality:
+          id: 31
+          name: MP3-16
+      - allowed: true
+        quality:
+          id: 30
+          name: MP3-24
+      - allowed: true
+        quality:
+          id: 29
+          name: MP3-32
+      - allowed: true
+        quality:
+          id: 28
+          name: MP3-40
+      - allowed: true
+        quality:
+          id: 27
+          name: MP3-48
+      - allowed: true
+        quality:
+          id: 26
+          name: MP3-56
+      - allowed: true
+        quality:
+          id: 25
+          name: MP3-64
+      - allowed: true
+        quality:
+          id: 24
+          name: MP3-80
+      name: Trash Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 23
+          name: MP3-96
+      - allowed: true
+        quality:
+          id: 33
+          name: MP3-112
+      - allowed: true
+        quality:
+          id: 22
+          name: MP3-128
+      - allowed: true
+        quality:
+          id: 19
+          name: OGG Vorbis Q5
+      - allowed: true
+        quality:
+          id: 5
+          name: MP3-160
+      name: Poor Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 1
+          name: MP3-192
+      - allowed: true
+        quality:
+          id: 18
+          name: OGG Vorbis Q6
+      - allowed: true
+        quality:
+          id: 9
+          name: AAC-192
+      - allowed: true
+        quality:
+          id: 20
+          name: WMA
+      - allowed: true
+        quality:
+          id: 34
+          name: MP3-224
+      name: Low Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 17
+          name: OGG Vorbis Q7
+      - allowed: true
+        quality:
+          id: 8
+          name: MP3-VBR-V2
+      - allowed: true
+        quality:
+          id: 3
+          name: MP3-256
+      - allowed: true
+        quality:
+          id: 16
+          name: OGG Vorbis Q8
+      - allowed: true
+        quality:
+          id: 10
+          name: AAC-256
+      name: Mid Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 2
+          name: MP3-VBR-V0
+      - allowed: true
+        quality:
+          id: 12
+          name: AAC-VBR
+      - allowed: true
+        quality:
+          id: 4
+          name: MP3-320
+      - allowed: true
+        quality:
+          id: 15
+          name: OGG Vorbis Q9
+      - allowed: true
+        quality:
+          id: 11
+          name: AAC-320
+      - allowed: true
+        quality:
+          id: 14
+          name: OGG Vorbis Q10
+      name: High Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 7
+          name: ALAC
+      - allowed: true
+        quality:
+          id: 6
+          name: FLAC
+      - allowed: true
+        quality:
+          id: 35
+          name: APE
+      - allowed: true
+        quality:
+          id: 36
+          name: WavPack
+      - allowed: true
+        quality:
+          id: 21
+          name: FLAC 24bit
+      - allowed: true
+        quality:
+          id: 37
+          name: ALAC 24bit
+      name: Lossless
+    - allowed: false
+      quality:
+        id: 13
+        name: WAV
+    minFormatScore: 0
+    name: Any
+    upgradeAllowed: false
+  - cutoff: Lossless
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 32
+          name: MP3-8
+      - allowed: false
+        quality:
+          id: 31
+          name: MP3-16
+      - allowed: false
+        quality:
+          id: 30
+          name: MP3-24
+      - allowed: false
+        quality:
+          id: 29
+          name: MP3-32
+      - allowed: false
+        quality:
+          id: 28
+          name: MP3-40
+      - allowed: false
+        quality:
+          id: 27
+          name: MP3-48
+      - allowed: false
+        quality:
+          id: 26
+          name: MP3-56
+      - allowed: false
+        quality:
+          id: 25
+          name: MP3-64
+      - allowed: false
+        quality:
+          id: 24
+          name: MP3-80
+      name: Trash Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 23
+          name: MP3-96
+      - allowed: false
+        quality:
+          id: 33
+          name: MP3-112
+      - allowed: false
+        quality:
+          id: 22
+          name: MP3-128
+      - allowed: false
+        quality:
+          id: 19
+          name: OGG Vorbis Q5
+      - allowed: false
+        quality:
+          id: 5
+          name: MP3-160
+      name: Poor Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 1
+          name: MP3-192
+      - allowed: false
+        quality:
+          id: 18
+          name: OGG Vorbis Q6
+      - allowed: false
+        quality:
+          id: 9
+          name: AAC-192
+      - allowed: false
+        quality:
+          id: 20
+          name: WMA
+      - allowed: false
+        quality:
+          id: 34
+          name: MP3-224
+      name: Low Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 17
+          name: OGG Vorbis Q7
+      - allowed: false
+        quality:
+          id: 8
+          name: MP3-VBR-V2
+      - allowed: false
+        quality:
+          id: 3
+          name: MP3-256
+      - allowed: false
+        quality:
+          id: 16
+          name: OGG Vorbis Q8
+      - allowed: false
+        quality:
+          id: 10
+          name: AAC-256
+      name: Mid Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 2
+          name: MP3-VBR-V0
+      - allowed: false
+        quality:
+          id: 12
+          name: AAC-VBR
+      - allowed: false
+        quality:
+          id: 4
+          name: MP3-320
+      - allowed: false
+        quality:
+          id: 15
+          name: OGG Vorbis Q9
+      - allowed: false
+        quality:
+          id: 11
+          name: AAC-320
+      - allowed: false
+        quality:
+          id: 14
+          name: OGG Vorbis Q10
+      name: High Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 7
+          name: ALAC
+      - allowed: true
+        quality:
+          id: 6
+          name: FLAC
+      - allowed: true
+        quality:
+          id: 35
+          name: APE
+      - allowed: true
+        quality:
+          id: 36
+          name: WavPack
+      - allowed: true
+        quality:
+          id: 21
+          name: FLAC 24bit
+      - allowed: true
+        quality:
+          id: 37
+          name: ALAC 24bit
+      name: Lossless
+    - allowed: false
+      quality:
+        id: 13
+        name: WAV
+    minFormatScore: 0
+    name: Lossless
+    upgradeAllowed: false
+  - cutoff: Low Quality Lossy
+    cutoffFormatScore: 0
+    items:
+    - allowed: false
+      quality:
+        id: 0
+        name: Unknown
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 32
+          name: MP3-8
+      - allowed: false
+        quality:
+          id: 31
+          name: MP3-16
+      - allowed: false
+        quality:
+          id: 30
+          name: MP3-24
+      - allowed: false
+        quality:
+          id: 29
+          name: MP3-32
+      - allowed: false
+        quality:
+          id: 28
+          name: MP3-40
+      - allowed: false
+        quality:
+          id: 27
+          name: MP3-48
+      - allowed: false
+        quality:
+          id: 26
+          name: MP3-56
+      - allowed: false
+        quality:
+          id: 25
+          name: MP3-64
+      - allowed: false
+        quality:
+          id: 24
+          name: MP3-80
+      name: Trash Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 23
+          name: MP3-96
+      - allowed: false
+        quality:
+          id: 33
+          name: MP3-112
+      - allowed: false
+        quality:
+          id: 22
+          name: MP3-128
+      - allowed: false
+        quality:
+          id: 19
+          name: OGG Vorbis Q5
+      - allowed: false
+        quality:
+          id: 5
+          name: MP3-160
+      name: Poor Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 1
+          name: MP3-192
+      - allowed: true
+        quality:
+          id: 18
+          name: OGG Vorbis Q6
+      - allowed: true
+        quality:
+          id: 9
+          name: AAC-192
+      - allowed: true
+        quality:
+          id: 20
+          name: WMA
+      - allowed: true
+        quality:
+          id: 34
+          name: MP3-224
+      name: Low Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 17
+          name: OGG Vorbis Q7
+      - allowed: true
+        quality:
+          id: 8
+          name: MP3-VBR-V2
+      - allowed: true
+        quality:
+          id: 3
+          name: MP3-256
+      - allowed: true
+        quality:
+          id: 16
+          name: OGG Vorbis Q8
+      - allowed: true
+        quality:
+          id: 10
+          name: AAC-256
+      name: Mid Quality Lossy
+    - allowed: true
+      items:
+      - allowed: true
+        quality:
+          id: 2
+          name: MP3-VBR-V0
+      - allowed: true
+        quality:
+          id: 12
+          name: AAC-VBR
+      - allowed: true
+        quality:
+          id: 4
+          name: MP3-320
+      - allowed: true
+        quality:
+          id: 15
+          name: OGG Vorbis Q9
+      - allowed: true
+        quality:
+          id: 11
+          name: AAC-320
+      - allowed: true
+        quality:
+          id: 14
+          name: OGG Vorbis Q10
+      name: High Quality Lossy
+    - allowed: false
+      items:
+      - allowed: false
+        quality:
+          id: 7
+          name: ALAC
+      - allowed: false
+        quality:
+          id: 6
+          name: FLAC
+      - allowed: false
+        quality:
+          id: 35
+          name: APE
+      - allowed: false
+        quality:
+          id: 36
+          name: WavPack
+      - allowed: false
+        quality:
+          id: 21
+          name: FLAC 24bit
+      - allowed: true
+        quality:
+          id: 37
+          name: ALAC 24bit
+      name: Lossless
+    - allowed: false
+      quality:
+        id: 13
+        name: WAV
+    minFormatScore: 0
+    name: Standard
+    upgradeAllowed: false
+  reconcile:
+    driftPolicy: observe
+  remotePathMappings:
+  - host: rtorrent
+    localPath: /media/
+    remotePath: /downloads/
+  rootFolders:
+  - defaultMetadataProfileName: Standard
+    defaultMonitorOption: all
+    defaultNewItemMonitorOption: all
+    defaultQualityProfileName: Any
+    name: /media/Music/
+    path: /media/Music
+  ui:
+    enableColorImpairedMode: false
+    firstDayOfWeek: 0
+    longDateFormat: dddd, MMMM D YYYY
+    shortDateFormat: YYYY-MM-DD
+    showRelativeDates: true
+    theme: auto
+    timeFormat: HH:mm
+    uiLanguage: 1

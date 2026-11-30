@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: LidarrDownloadClient
+metadata:
+  name: lidarr-transmission
+  namespace: tortuga
+spec:
+  category: Music
+  enable: false
+  host: transmission-http
+  implementation: Transmission
+  lidarrRef:
+    name: lidarr
+  name: Transmission
+  port: 80
+  priority: 1
+  protocol: torrent
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  urlBase: /transmission/
+  useSsl: false
+  usernameSecretRef:
+    key: download-client-transmission-username
+    name: arr-shared-credentials
+  passwordSecretRef:
+    key: download-client-transmission-password
+    name: arr-shared-credentials

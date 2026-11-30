@@ -1,0 +1,34 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: RadarrIndexer
+metadata:
+  name: radarr-hydra2
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: true
+  enableInteractiveSearch: true
+  enableRss: true
+  fields:
+  - name: baseUrl
+    value: http://hydra2:80
+  - name: apiKey
+    valueFrom:
+      secretKeyRef:
+        key: indexer-hydra2-apikey
+        name: arr-shared-credentials
+  - name: categories
+    value:
+    - 2000
+    - 2010
+    - 2020
+    - 2030
+    - 2035
+    - 2040
+    - 2045
+    - 2050
+    - 2060
+  implementation: Newznab
+  name: hydra2
+  priority: 25
+  protocol: usenet
+  radarrRef:
+    name: radarr

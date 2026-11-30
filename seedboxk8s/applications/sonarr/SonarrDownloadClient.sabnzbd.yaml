@@ -1,0 +1,23 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: SonarrDownloadClient
+metadata:
+  name: sonarr-sabnzbd
+  namespace: tortuga
+spec:
+  apiKeySecretRef:
+    key: download-client-sabnzbd-apikey
+    name: arr-shared-credentials
+  category: tv
+  enable: true
+  host: sabnzbd
+  implementation: Sabnzbd
+  name: sabnzbd
+  port: 80
+  priority: 1
+  protocol: usenet
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  sonarrRef:
+    name: sonarr
+  urlBase: /
+  useSsl: false
