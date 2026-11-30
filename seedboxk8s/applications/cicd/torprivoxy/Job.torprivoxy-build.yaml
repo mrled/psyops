@@ -10,7 +10,7 @@ spec:
     spec:
       containers:
         - name: build-container
-          image: quay.io/buildah/stable@sha256:04901e724c5d1db62672c48472fe4b2b85daeb910d8a6f48fb5c4910dbba52bc
+          image: quay.io/buildah/stable@sha256:b9829c455acfde963af2d7617df237725d5a7f8958104a56549caee14d2f97c2
 
           # Equivalent to 'docker run --privileged'.
           # Required for buildah.
