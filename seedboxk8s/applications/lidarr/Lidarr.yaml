@@ -786,7 +786,7 @@ spec:
     name: Standard
     upgradeAllowed: false
   reconcile:
-    driftPolicy: observe
+    driftPolicy: enforce
   remotePathMappings:
   - host: rtorrent
     localPath: /media/
