@@ -20,23 +20,23 @@ spec:
   upgrade:
     crds: CreateReplace
   values:
-    # Keep the migration scoped to Jellyfin; other apps remain unmanaged.
+    # Drift policy is configured on each app resource, not on its controller.
     apps:
-      sonarr: false
-      radarr: false
-      lidarr: false
-      readarr: false
-      prowlarr: false
-      flaresolverr: false
-      bazarr: false
-      qbittorrent: false
-      sabnzbd: false
+      sonarr: true
+      radarr: true
+      lidarr: true
+      readarr: true
+      prowlarr: true
+      flaresolverr: true
+      bazarr: true
+      qbittorrent: true
+      sabnzbd: true
       jellyfin: true
-      plex: false
-      seerr: false
-      maintainerr: false
-      tdarr: false
-      autobrr: false
+      plex: true
+      seerr: true
+      maintainerr: true
+      tdarr: true
+      autobrr: true
     watchNamespace: tortuga
     metrics:
       enabled: false

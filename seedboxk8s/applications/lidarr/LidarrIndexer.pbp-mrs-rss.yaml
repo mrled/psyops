@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: LidarrIndexer
+metadata:
+  name: lidarr-pbp-mrs-rss
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: false
+  enableInteractiveSearch: false
+  enableRss: true
+  fields:
+  - name: baseUrl
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-mrs-rss-baseurl
+  - name: cookie
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-cookie
+  implementation: TorrentRssIndexer
+  lidarrRef:
+    name: lidarr
+  name: PBP MRS
+  priority: 25
+  protocol: torrent

@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: SonarrIndexer
+metadata:
+  name: sonarr-pbp-tna-rss
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: false
+  enableInteractiveSearch: false
+  enableRss: true
+  fields:
+  - name: baseUrl
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-tna-rss-baseurl
+  - name: cookie
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-cookie
+  implementation: TorrentRssIndexer
+  name: PBP TNA
+  priority: 25
+  protocol: torrent
+  sonarrRef:
+    name: sonarr

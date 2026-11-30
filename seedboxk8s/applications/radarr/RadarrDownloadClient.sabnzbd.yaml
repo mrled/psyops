@@ -1,0 +1,23 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: RadarrDownloadClient
+metadata:
+  name: radarr-sabnzbd
+  namespace: tortuga
+spec:
+  apiKeySecretRef:
+    key: download-client-sabnzbd-apikey
+    name: arr-shared-credentials
+  category: movies
+  enable: true
+  host: sabnzbd
+  implementation: Sabnzbd
+  name: sabnzbd
+  port: 80
+  priority: 1
+  protocol: usenet
+  radarrRef:
+    name: radarr
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  urlBase: /
+  useSsl: false

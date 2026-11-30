@@ -12,6 +12,8 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
+    - name: arrchitect
+    - name: arr-shared
     - name: fluxcfg
     - name: topolvm
     - name: tortuga

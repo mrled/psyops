@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: LidarrIndexer
+metadata:
+  name: lidarr-headphones
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: false
+  enableInteractiveSearch: false
+  enableRss: false
+  fields:
+  - name: username
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-headphones-username
+  - name: password
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-headphones-password
+  implementation: Headphones
+  lidarrRef:
+    name: lidarr
+  name: Headphones
+  priority: 25
+  protocol: usenet

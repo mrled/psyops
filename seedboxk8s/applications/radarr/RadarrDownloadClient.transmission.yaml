@@ -1,0 +1,26 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: RadarrDownloadClient
+metadata:
+  name: radarr-transmission
+  namespace: tortuga
+spec:
+  category: Movies
+  enable: true
+  host: transmission-http
+  implementation: Transmission
+  name: Transmission
+  port: 80
+  priority: 1
+  protocol: torrent
+  radarrRef:
+    name: radarr
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  urlBase: /transmission/
+  useSsl: false
+  usernameSecretRef:
+    key: download-client-transmission-username
+    name: arr-shared-credentials
+  passwordSecretRef:
+    key: download-client-transmission-password
+    name: arr-shared-credentials

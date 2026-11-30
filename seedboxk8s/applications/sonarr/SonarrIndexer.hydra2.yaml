@@ -1,0 +1,23 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: SonarrIndexer
+metadata:
+  name: sonarr-hydra2
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: true
+  enableInteractiveSearch: true
+  enableRss: true
+  fields:
+  - name: baseUrl
+    value: http://hydra2
+  - name: apiKey
+    valueFrom:
+      secretKeyRef:
+        key: indexer-hydra2-apikey
+        name: arr-shared-credentials
+  implementation: Newznab
+  name: hydra2
+  priority: 25
+  protocol: usenet
+  sonarrRef:
+    name: sonarr

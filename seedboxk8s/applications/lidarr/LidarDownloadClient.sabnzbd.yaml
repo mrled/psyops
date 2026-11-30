@@ -1,0 +1,22 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: LidarrDownloadClient
+metadata:
+  name: lidarr-sabnzbd
+  namespace: tortuga
+spec:
+  apiKeySecretRef:
+    key: download-client-sabnzbd-apikey
+    name: arr-shared-credentials
+  category: music
+  enable: true
+  host: sabnzbd
+  implementation: Sabnzbd
+  lidarrRef:
+    name: lidarr
+  name: sabnzbd
+  port: 80
+  priority: 1
+  protocol: usenet
+  removeCompletedDownloads: false
+  removeFailedDownloads: true
+  useSsl: false

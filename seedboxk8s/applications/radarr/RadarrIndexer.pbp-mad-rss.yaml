@@ -1,0 +1,28 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: RadarrIndexer
+metadata:
+  name: radarr-pbp-mad-rss
+  namespace: tortuga
+spec:
+  enableAutomaticSearch: false
+  enableInteractiveSearch: false
+  enableRss: true
+  fields:
+  - name: baseUrl
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-mad-rss-baseurl
+  - name: cookie
+    valueFrom:
+      secretKeyRef:
+        name: arr-shared-credentials
+        key: indexer-pbp-cookie
+  - name: allowZeroSize
+    value: true
+  implementation: TorrentRssIndexer
+  name: PBP RSS
+  priority: 25
+  protocol: torrent
+  radarrRef:
+    name: radarr
