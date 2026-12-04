@@ -31,7 +31,7 @@ spec:
               mountPath: /import
       containers:
         - name: registry
-          image: docker.io/library/registry:3@sha256:3d683d38ac272651b7f2e22baa937a06a397720efbd015150c593c642b2de986
+          image: docker.io/library/registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
           env:
             - name: REGISTRY_AUTH
               value: "token"
