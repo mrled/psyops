@@ -23,7 +23,7 @@ spec:
       restartPolicy: Never
       containers:
         - name: restic
-          image: alpine:3.24
+          image: alpine:3.25
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:
