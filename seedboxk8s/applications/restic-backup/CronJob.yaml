@@ -28,7 +28,7 @@ spec:
           serviceAccountName: restic-backup
           containers:
             - name: backup
-              image: alpine:3.24
+              image: alpine:3.25
               imagePullPolicy: IfNotPresent
               envFrom:
                 - secretRef:
