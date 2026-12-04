@@ -16,7 +16,7 @@ spec:
         spec:
           containers:
             - name: build-container
-              image: quay.io/buildah/stable@sha256:ca98f2d59921c15a6cf791a15373ae15e03ca5fa30a7a918a11ae98eba78b2c1
+              image: quay.io/buildah/stable@sha256:c3d8e60abb6f380a8b15ef533f6a90a379458502c17b84c385ac12c551da32ad
               # Buildah requires the same privileges as the former one-shot build job.
               securityContext:
                 privileged: true
