@@ -38,7 +38,7 @@ spec:
   general:
     allowProperDuplicates: true
     autoSort: false
-    cacheLimit: 2G
+    cacheLimit: 1G
     deobfuscateFinalFilenames: false
     directUnpack: true
     duplicateDetection: "off"
