@@ -54,7 +54,7 @@ spec:
               mountPath: /import
       containers:
         # https://github.com/linuxserver/docker-lidarr/releases
-        - image: ghcr.io/linuxserver/lidarr:3.1.6.5079-ls51
+        - image: ghcr.io/linuxserver/lidarr:3.1.6.5079-ls52
           name: lidarr
           ports:
             - containerPort: 8686
