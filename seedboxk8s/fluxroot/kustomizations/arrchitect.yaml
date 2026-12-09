@@ -12,7 +12,9 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
+    - name: fluxcfg
     - name: tortuga
+    - name: reflector
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease

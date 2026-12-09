@@ -6,4 +6,7 @@ metadata:
 spec:
   type: oci
   interval: 15m
-  url: oci://ghcr.io/kyleseneker/charts
+  # Upstream: oci://ghcr.io/kyleseneker/charts
+  url: oci://ghcr.io/mrledlabs/charts
+  secretRef:
+    name: ghcr-all-dockerconfig
