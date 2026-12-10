@@ -16,7 +16,7 @@ spec:
       serviceAccountName: traefik-account
       containers:
       - name: traefik-tailscale
-        image: docker.io/library/traefik:v3.8.1@sha256:e7db1d52872c35deece0a5094549bd49ff8f63f940b88b92b9fc6a48a80c729a
+        image: docker.io/library/traefik:v3.8.2@sha256:085b2d802014a3bc80d592ed52a27375735e93b6041c72bac6f1479e1a7118da
         args:
           - --api.insecure=true
           - --api.dashboard=true
