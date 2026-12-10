@@ -20,7 +20,7 @@ spec:
             fsGroupChangePolicy: OnRootMismatch
           containers:
             - name: renovate
-              image: renovate/renovate:45.28.2
+              image: renovate/renovate:45.28.3
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
