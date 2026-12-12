@@ -20,6 +20,28 @@ Available variables are listed in `defaults/main.yml`:
 - `http_backchannel_traefik_binary`: Path to Traefik binary (default: "/opt/homebrew/bin/traefik")
 - `http_backchannel_subdomains`: Dictionary mapping subdomains to localhost backend settings (default: `{}`)
 
+## Linux firewall
+
+Set `http_backchannel_firewalld_enable: true` to manage a dedicated firewalld
+zone in this role. This requires running firewalld and its Python bindings
+on the managed host, and the `ansible.posix` collection on the controller.
+
+The default `backchannel` zone is assigned to `tailscale0` and allows
+SSH, HTTP, and HTTPS. The role does not open web ports in the LAN zone
+or make the Tailscale interface trusted.
+Override `http_backchannel_firewalld_zone`,
+`http_backchannel_firewalld_interface`,
+`http_backchannel_firewalld_services`, or `http_backchannel_firewalld_ports`
+as needed. Ports use firewalld syntax, such as `22000/tcp`.
+
+Moving an interface into this zone replaces its previous zone's allowances.
+List any other required tailnet services explicitly;
+for example, add `syncthing` to the services list for direct synchronization.
+The lists add allowances; removing an entry does not revoke an existing rule.
+Disabling management does not remove the zone or its interface assignment.
+Creating the zone requires a firewalld reload, which discards unrelated
+runtime-only firewall changes.
+
 ## Dependencies
 
 None

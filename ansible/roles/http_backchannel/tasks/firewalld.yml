@@ -1,0 +1,54 @@
+---
+- name: Read active firewalld zones
+  ansible.builtin.command: firewall-cmd --get-zones
+  become: true
+  register: http_backchannel_firewalld_runtime_zones
+  changed_when: false
+  check_mode: false
+
+- name: Create backchannel firewalld zone
+  ansible.posix.firewalld:
+    zone: "{{ http_backchannel_firewalld_zone }}"
+    state: present
+    permanent: true
+  become: true
+
+# New zones must be loaded before immediate operations can use them.
+- name: Load new backchannel firewalld zone
+  ansible.builtin.command: firewall-cmd --reload
+  become: true
+  changed_when: true
+  when:
+    - http_backchannel_firewalld_zone not in http_backchannel_firewalld_runtime_zones.stdout.split()
+    - not ansible_check_mode
+
+- name: Configure active backchannel firewalld zone
+  when: not (ansible_check_mode and http_backchannel_firewalld_zone not in http_backchannel_firewalld_runtime_zones.stdout.split())
+  become: true
+  block:
+    - name: Allow backchannel services
+      ansible.posix.firewalld:
+        zone: "{{ http_backchannel_firewalld_zone }}"
+        service: "{{ item }}"
+        state: enabled
+        permanent: true
+        immediate: true
+      loop: "{{ http_backchannel_firewalld_services }}"
+
+    - name: Allow additional backchannel ports
+      ansible.posix.firewalld:
+        zone: "{{ http_backchannel_firewalld_zone }}"
+        port: "{{ item }}"
+        state: enabled
+        permanent: true
+        immediate: true
+      loop: "{{ http_backchannel_firewalld_ports }}"
+
+    # Move the interface only after SSH and the other allowances are active.
+    - name: Assign backchannel interface to its firewalld zone
+      ansible.posix.firewalld:
+        zone: "{{ http_backchannel_firewalld_zone }}"
+        interface: "{{ http_backchannel_firewalld_interface }}"
+        state: enabled
+        permanent: true
+        immediate: true

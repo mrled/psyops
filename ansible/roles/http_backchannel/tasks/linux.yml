@@ -3,6 +3,10 @@
   ansible.builtin.set_fact:
     http_backchannel_config_dir: /etc/traefik
 
+- name: Configure backchannel firewall
+  ansible.builtin.include_tasks: firewalld.yml
+  when: http_backchannel_firewalld_enable | bool
+
 - name: Check installed traefik version
   ansible.builtin.command: /usr/local/bin/traefik version
   register: http_backchannel_traefik_installed

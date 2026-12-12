@@ -32,6 +32,13 @@ interactive_system_zsh_users: "{{ interactive_user_list | map(attribute='name') 
 # HTTP backchannel (Traefik + Let's Encrypt via Route53 DNS challenge).
 # Store this host's NullyorkBackchannelZoneUpdater credentials in vault.yml.
 http_backchannel_dnsname: nullyork.backchannel.younix.us
+http_backchannel_firewalld_enable: true
+# Preserve direct Syncthing synchronization over the tailnet.
+http_backchannel_firewalld_services:
+  - ssh
+  - http
+  - https
+  - syncthing
 http_backchannel_aws_access_key_id: "{{ vault_http_backchannel_aws_access_key_id }}"
 http_backchannel_aws_secret_access_key: "{{ vault_http_backchannel_aws_secret_access_key }}"
 # Route app.nullyork.backchannel.younix.us to localhost backends.

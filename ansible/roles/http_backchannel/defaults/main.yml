@@ -33,6 +33,17 @@ http_backchannel_traefik_arch: "{{ http_backchannel_traefik_arch_map[ansible_arc
 http_backchannel_traefik_download_url: >-
   https://github.com/traefik/traefik/releases/download/{{ http_backchannel_traefik_version }}/traefik_{{ http_backchannel_traefik_version }}_linux_{{ http_backchannel_traefik_arch }}.tar.gz
 
+# Linux only; requires running firewalld and its Python bindings.
+# Assign the backchannel interface to a dedicated zone, not a trusted zone.
+http_backchannel_firewalld_enable: false
+http_backchannel_firewalld_zone: backchannel
+http_backchannel_firewalld_interface: tailscale0
+http_backchannel_firewalld_services:
+  - ssh
+  - http
+  - https
+http_backchannel_firewalld_ports: []
+
 # Map subdomain names to localhost backends. Each entry requires a port.
 # Traefik forwards the original Host header unless passHostHeader is false.
 # Example:
