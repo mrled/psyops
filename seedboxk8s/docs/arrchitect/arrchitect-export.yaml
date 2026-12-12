@@ -1,0 +1,47 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-arrchitect-export
+  namespace: tortuga
+spec:
+  # Allow export Pods to reach any application in tortuga.
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              arrchitect-export: "true"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: arrchitect-export-exec
+  namespace: tortuga
+  labels:
+    arrchitect-export: "true"
+spec:
+  restartPolicy: Never
+  # Required for images built from my fork
+  imagePullSecrets:
+    - name: ghcr-all-dockerconfig
+  initContainers:
+    - name: install-busybox
+      image: busybox:1.38.0-musl
+      command: ["sh", "-c", "cp /bin/busybox /tools/busybox && chmod 755 /tools/busybox"]
+      volumeMounts:
+        - name: tools
+          mountPath: /tools
+  containers:
+    - name: arrchitect
+      image: ghcr.io/kyleseneker/arrchitect-cli:latest
+      command: ["/tools/busybox", "sleep", "infinity"]
+      volumeMounts:
+        - name: tools
+          mountPath: /tools
+          readOnly: true
+  volumes:
+    - name: tools
+      emptyDir: {}
