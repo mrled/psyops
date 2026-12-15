@@ -52,6 +52,27 @@ spec:
               mountPath: /config
             - name: import
               mountPath: /import
+
+        # Configure settings protected from SABnzbd API writes
+        # https://sabnzbd.org/wiki/configuration/5.2/special
+        # verify_xff_header         Look at X-Forwarded-For
+        # xff_trusted_hosts         List of valid ranges for requests carrying X-Forwarded-For
+        #                           We allow anything on 10/8 because we are also protected by k8s NetworkPolicy
+        - name: configure-proxy-trust
+          image: busybox:1.38.0
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              sed -i \
+                -e 's/^verify_xff_header *=.*/verify_xff_header = 1/' \
+                -e 's|^xff_trusted_hosts *=.*|xff_trusted_hosts = 10.0.0.0/8|' \
+                /config/sabnzbd.ini
+          volumeMounts:
+            - name: sabnzbd-config-pvc
+              mountPath: /config
+
       containers:
         # https://github.com/linuxserver/docker-sabnzbd/releases
         - image: ghcr.io/linuxserver/sabnzbd:5.2.0-ls287
