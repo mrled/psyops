@@ -3,6 +3,9 @@
   when: workstation_fedora_enable_yubikey | bool
   ansible.builtin.include_tasks: yubikey.yml
 
+- name: Install renCal
+  ansible.builtin.include_tasks: rencal.yml
+
 - name: Install graphical workstation fonts
   ansible.builtin.include_tasks: fonts.yml
 

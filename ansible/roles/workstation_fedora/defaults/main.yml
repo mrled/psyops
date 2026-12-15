@@ -25,4 +25,5 @@ workstation_fedora_hugo_version: v0.170.0+withdeploy
 workstation_fedora_flux_version: latest
 workstation_fedora_sops_version: latest
 workstation_fedora_deskflow_version: latest
+workstation_fedora_rencal_version: latest
 workstation_fedora_nerd_fonts_version: latest
