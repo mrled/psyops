@@ -12,7 +12,9 @@ spec:
   policyTypes:
   - Ingress
   ingress:
-  - ports:
+  - from:
+    - namespaceSelector: {}
+    ports:
     - port: 9050
       protocol: TCP
 ---
@@ -29,7 +31,9 @@ spec:
   policyTypes:
   - Ingress
   ingress:
-  - ports:
+  - from:
+    - namespaceSelector: {}
+    ports:
     - port: 8118
       protocol: TCP
 ---
@@ -46,6 +50,8 @@ spec:
   policyTypes:
   - Ingress
   ingress:
-  - ports:
+  - from:
+    - namespaceSelector: {}
+    ports:
     - port: 80
       protocol: TCP
