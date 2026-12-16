@@ -11,7 +11,7 @@ spec:
     spec:
       chart: arrchitect
       # Fork preview versions: https://github.com/orgs/mrledlabs/packages/container/charts%2Farrchitect/versions
-      version: 0.0.0-change-reporting.16.1
+      version: 0.0.0-change-reporting.17.1
       sourceRef:
         kind: HelmRepository
         name: arrchitect
