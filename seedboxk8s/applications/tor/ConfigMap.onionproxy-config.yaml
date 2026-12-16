@@ -48,7 +48,6 @@ data:
             listen 80;
             server_name ~^(?<onion>[^.]+)\.onion.${productionClusterFqdn}$;
             location / {
-                resolver 127.0.0.11; # Default DNS resolver provided by Kubernetes
                 set $onion_fqdn "$onion.onion";
 
                 # Forward requests to Privoxy, which forwards them to the Tor SOCKS proxy
