@@ -23,12 +23,12 @@ spec:
     ignoreVobsubSubs: false
     minimumScore: 90
     minimumScoreMovie: 70
-    movieDefaultProfile: English
+    movieDefaultProfileName: English
     movieTagEnabled: false
     multithreading: true
     postprocessingThreshold: 90
     postprocessingThresholdMovie: 70
-    seriesDefaultProfile: English
+    seriesDefaultProfileName: English
     seriesTagEnabled: true
     subfolder: current
     upgradeFrequency: 12
@@ -82,7 +82,7 @@ spec:
   - name: supersubtitles
   - name: yifysubtitles
   - name: tvsubtitles
-  radarrConnection:
+  radarr:
     apiKeySecretRef:
       key: radarr-api-key
       name: arr-shared-credentials
@@ -95,7 +95,7 @@ spec:
     syncInterval: 60
   reconcile:
     driftPolicy: observe
-  sonarrConnection:
+  sonarr:
     apiKeySecretRef:
       key: sonarr-api-key
       name: arr-shared-credentials
