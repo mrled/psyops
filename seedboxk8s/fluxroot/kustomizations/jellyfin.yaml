@@ -33,7 +33,7 @@ spec:
         has(status.initialized) && status.initialized &&
         has(status.observedGeneration) && status.observedGeneration == metadata.generation &&
         has(status.conditions) &&
-        status.conditions.exists(c, c.type == 'Synced' && c.status == 'True')
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
   decryption:
     provider: sops
     secretRef:
