@@ -55,7 +55,7 @@ spec:
             - name: import
               mountPath: /import
       containers:
-        - image: ghcr.io/ersatztv/legacy:develop@sha256:78aa9b002871d09c9152532829da6eb5a043d4779f7264d056aefb90b19b9a9e
+        - image: ghcr.io/ersatztv/legacy:develop@sha256:219a577d7ff5b658f634f3e03d64b6bff3ac61e2b558ffa2a8d0996b539e7b14
           name: ersatztv
           resources:
             limits:
