@@ -1,0 +1,114 @@
+---
+- name: Snapshot the proposed policy for validation and apply
+  ansible.builtin.set_fact:
+    tailscale_policy_content: "{{ lookup('ansible.builtin.file', tailscale_policy_file, rstrip=false) }}"
+  no_log: true
+
+# Token exchange, GET, and validation must run in check mode too;
+# none of them saves the Tailnet policy.
+- name: Exchange OAuth client credentials for a short-lived access token
+  ansible.builtin.uri:
+    url: "{{ tailscale_policy_oauth_token_url }}"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      grant_type: client_credentials
+      client_id: "{{ tailscale_policy_oauth_client_id }}"
+      client_secret: "{{ tailscale_policy_oauth_client_secret }}"
+      scope: "policy_file:read policy_file:write"
+    return_content: true
+    follow_redirects: none
+    use_netrc: false
+  register: tailscale_policy_oauth_response
+  check_mode: false
+  no_log: true
+
+- name: Require a usable OAuth access token
+  ansible.builtin.assert:
+    that:
+      - tailscale_policy_oauth_response.json.access_token is defined
+      - tailscale_policy_oauth_response.json.access_token is string
+      - tailscale_policy_oauth_response.json.access_token | length > 0
+    fail_msg: The OAuth token endpoint did not return an access token.
+  no_log: true
+- name: Read the live policy and its concurrency token
+  ansible.builtin.uri:
+    url: "{{ tailscale_policy_url }}"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ tailscale_policy_oauth_response.json.access_token }}"
+      Accept: application/hujson
+    return_content: true
+    follow_redirects: none
+    use_netrc: false
+  register: tailscale_policy_live
+  check_mode: false
+  no_log: true
+
+- name: Validate policy syntax and embedded access tests without saving
+  ansible.builtin.uri:
+    url: "{{ tailscale_policy_url }}/validate"
+    method: POST
+    headers:
+      Authorization: "Bearer {{ tailscale_policy_oauth_response.json.access_token }}"
+      Content-Type: application/hujson
+    body: "{{ tailscale_policy_content }}"
+    body_format: raw
+    return_content: true
+    follow_redirects: none
+    use_netrc: false
+  register: tailscale_policy_validation
+  check_mode: false
+  no_log: true
+
+# Successful validation can return an empty body or an empty API error object.
+# Fail closed on unknown fields, non-JSON responses, and nonempty diagnostics.
+- name: Require successful validation with no response errors
+  ansible.builtin.assert:
+    that:
+      - >-
+        tailscale_policy_validation.content | trim == '' or
+        (tailscale_policy_validation.json is defined and
+         tailscale_policy_validation.json is mapping and
+         tailscale_policy_validation.json.keys() | difference(['message', 'data']) | length == 0 and
+         not tailscale_policy_validation.json.get('message') and
+         not tailscale_policy_validation.json.get('data'))
+    fail_msg: >-
+      Tailscale returned validation diagnostics:
+      {{ tailscale_policy_validation.content }}
+
+- name: Determine whether the policy text differs
+  ansible.builtin.set_fact:
+    tailscale_policy_differs: "{{ tailscale_policy_live.content | trim != tailscale_policy_content | trim }}"
+
+- name: Report validation and comparison
+  tailscale_policy_report:
+    before: "{{ tailscale_policy_live.content }}"
+    after: "{{ tailscale_policy_content }}"
+  diff: true
+
+- name: Apply the validated policy with concurrency protection
+  when:
+    - not ansible_check_mode
+    - tailscale_policy_differs | bool
+  block:
+    - name: Require an ETag before replacing the live policy
+      ansible.builtin.assert:
+        that:
+          - tailscale_policy_live.etag | default('') | length > 0
+        fail_msg: Tailscale did not return an ETag; refusing an unprotected policy update.
+
+    - name: Replace the entire policy only if the live ETag still matches
+      ansible.builtin.uri:
+        url: "{{ tailscale_policy_url }}"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ tailscale_policy_oauth_response.json.access_token }}"
+          Content-Type: application/hujson
+          If-Match: "{{ tailscale_policy_live.etag }}"
+        body: "{{ tailscale_policy_content }}"
+        body_format: raw
+        follow_redirects: none
+        use_netrc: false
+      changed_when: true
+      no_log: true

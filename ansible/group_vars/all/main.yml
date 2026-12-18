@@ -25,6 +25,12 @@ global_cloudkey_hostname: cloudkey.home.micahrl.com
 global_cloudkey_ssh_host_key: "{{ global_cloudkey_hostname }},192.168.1.2 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHZyo3/q7m109QtIgO3HyNsfox2k7cDm9qg1xlq8rOloWzGHVEyW4qS7uYZhqPuiGldifjMafPWMMfZQG8GvgIc="
 global_cloudkey_user: mrladmin
 
+# Tailnet policy management
+global_tailscale_tailnet: banded-goblin.ts.net
+global_tailscale_oauth_client_id: "{{ vault_tailscale_oauth_client_id }}"
+# Should start with tskey-client-...
+global_tailscale_oauth_client_secret: "{{ vault_tailscale_oauth_client_secret }}"
+
 # root AWS keys
 global_aws_access_key: "{{ vault_aws_access_key }}"
 global_aws_secret_key: "{{ vault_aws_secret_key }}"

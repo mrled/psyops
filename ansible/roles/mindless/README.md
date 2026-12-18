@@ -95,8 +95,10 @@ Enroll one time with:
 podman exec --workdir /tmp --user root mindless tailscale up --ssh=false --hostname=nullyork-mindless --advertise-tags=tag:mindless --accept-dns=false --accept-routes=false
 ```
 
-Configure the Tailscale JSON at <https://console.tailscale.com/admin/acls/file>.
-Define `tagOwners` for that tag, allow operators **to** it, and nothing **from** it.
+Manage Tailnet policy through [`_tailscale_policy.yml`](../../_tailscale_policy.yml);
+see the [validation and apply workflow](../../readme.markdown#tailnet-policy).
+The example below illustrates the isolation model, not a complete replacement policy:
+define `tagOwners` for that tag, allow operators **to** it, and nothing **from** it.
 (Take care to delete any existing allow-all type rule.)
 
 ```json

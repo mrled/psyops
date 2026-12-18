@@ -1,0 +1,5 @@
+---
+tailscale_policy_tailnet: "-"
+tailscale_policy_oauth_token_url: https://api.tailscale.com/api/v2/oauth/token
+tailscale_policy_file: "{{ role_path }}/files/policy.hujson"
+tailscale_policy_url: "https://api.tailscale.com/api/v2/tailnet/{{ tailscale_policy_tailnet | urlencode }}/acl"

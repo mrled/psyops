@@ -1,0 +1,12 @@
+---
+- name: Validate or apply the Tailnet policy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    tailscale_policy_tailnet: "{{ global_tailscale_tailnet }}"
+    tailscale_policy_oauth_client_id: "{{ global_tailscale_oauth_client_id }}"
+    tailscale_policy_oauth_client_secret: "{{ global_tailscale_oauth_client_secret }}"
+  roles:
+    - role: tailscale_policy
