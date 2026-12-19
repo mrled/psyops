@@ -66,7 +66,7 @@ spec:
     unwantedExtensionsAction: "off"
     unwantedExtensionsMode: blocklist
   reconcile:
-    driftPolicy: observe
+    driftPolicy: enforce
   servers:
   - connections: 20
     enable: true
