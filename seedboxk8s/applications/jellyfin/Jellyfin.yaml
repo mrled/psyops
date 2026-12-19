@@ -56,6 +56,7 @@ spec:
       collectionType: movies
       paths:
         - /media/Movies
+        - /media/ArchivalCopies/Movies
       enableRealtimeMonitor: false
       enableTrickplayImageExtraction: false
       automaticRefreshIntervalDays: 1

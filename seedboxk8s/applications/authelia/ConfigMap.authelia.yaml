@@ -116,6 +116,7 @@ data:
             - ${productionClusterFqdn}
             - shhh.${productionClusterFqdn}
             - tautulli.${productionClusterFqdn}
+            - tdarr.${productionClusterFqdn}
             - transmission.${productionClusterFqdn}
             - gatus.${productionClusterFqdn}
             - traefik-localnet.${productionClusterFqdn}

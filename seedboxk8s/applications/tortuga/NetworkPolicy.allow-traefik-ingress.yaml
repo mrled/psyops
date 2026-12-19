@@ -4,7 +4,14 @@ metadata:
   name: allow-traefik-ingress
   namespace: tortuga
 spec:
-  podSelector: {}
+  # Tdarr has its own proxy-only, port-scoped allowance.
+  # An additional narrow policy cannot override this policy's broader allow.
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - tdarr
   policyTypes:
   - Ingress
   ingress:

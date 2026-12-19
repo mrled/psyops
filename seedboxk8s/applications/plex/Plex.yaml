@@ -15,6 +15,7 @@ spec:
     name: "\U0001F52E Movies"
     paths:
     - /media/Movies
+    - /media/ArchivalCopies/Movies
     scanner: Plex Movie
     type: movie
   - agent: tv.plex.agents.movie

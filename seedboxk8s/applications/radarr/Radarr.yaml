@@ -1033,6 +1033,7 @@ spec:
     remotePath: /downloads/
   rootFolders:
   - path: /media/Movies
+  - path: /media/ArchivalCopies/Movies
   ui:
     enableColorImpairedMode: false
     firstDayOfWeek: 0

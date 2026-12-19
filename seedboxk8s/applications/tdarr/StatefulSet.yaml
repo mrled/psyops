@@ -1,0 +1,156 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: tdarr
+  namespace: tortuga
+spec:
+  serviceName: tdarr
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tdarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tdarr
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsUser: ${plexUid}
+        runAsGroup: ${plexGid}
+        runAsNonRoot: true
+        fsGroup: ${plexGid}
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          # Tdarr's non-root startup requires membership in group 0.
+          - 0
+          - ${renderGid}
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: prepare-config
+          image: ghcr.io/haveagitgat/tdarr:3.14.00@sha256:ed671e45a30d3d28ea0d29358953db17a61c7174990202015ee84f68dcbcdc34
+          command:
+            - /bin/mkdir
+            - -p
+            - /config/server
+            - /config/configs
+            - /media/ArchivalCopies/Movies
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: media
+              mountPath: /media
+      containers:
+        - name: tdarr
+          image: ghcr.io/haveagitgat/tdarr:3.14.00@sha256:ed671e45a30d3d28ea0d29358953db17a61c7174990202015ee84f68dcbcdc34
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: TZ
+              value: ${timezone}
+            - name: UMASK
+              value: "002"
+            - name: serverIP
+              value: "0.0.0.0"
+            - name: serverPort
+              value: "8266"
+            - name: webUIPort
+              value: "8265"
+            - name: internalNode
+              value: "true"
+            - name: inContainer
+              value: "true"
+            - name: nodeName
+              value: seedbox-internal
+            # Authelia authenticates the ingress; NetworkPolicy isolates direct access.
+            - name: auth
+              value: "false"
+            - name: openBrowser
+              value: "false"
+            # Env overrides saved node settings: unpause here after testing the flow.
+            - name: startPaused
+              value: "true"
+            - name: transcodegpuWorkers
+              value: "1"
+            - name: transcodecpuWorkers
+              value: "0"
+            - name: healthcheckgpuWorkers
+              value: "0"
+            - name: healthcheckcpuWorkers
+              value: "1"
+            - name: maxLogSizeMB
+              value: "10"
+          ports:
+            - name: http
+              containerPort: 8265
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: "4"
+              memory: 6Gi
+              ephemeral-storage: 4Gi
+              gpu.intel.com/i915: 1
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts:
+            - name: config
+              mountPath: /app/server
+              subPath: server
+            - name: config
+              mountPath: /app/configs
+              subPath: configs
+            - name: logs
+              mountPath: /app/logs
+            # Writable runtime directory is required by Tdarr's non-root startup.
+            - name: run
+              mountPath: /run
+            - name: scratch
+              mountPath: /temp
+            - name: media
+              mountPath: /media
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: tdarr-config-pvc
+        - name: scratch
+          persistentVolumeClaim:
+            claimName: tdarr-scratch-pvc
+        - name: logs
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+        - name: media
+          persistentVolumeClaim:
+            claimName: seedboxmedia-nfs-pvc

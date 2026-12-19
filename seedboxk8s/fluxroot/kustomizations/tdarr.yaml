@@ -1,0 +1,32 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: tdarr
+  namespace: flux-system
+spec:
+  interval: 15m
+  path: /seedboxk8s/applications/tdarr
+  prune: true
+  timeout: 10m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: fluxcfg
+    - name: topolvm
+    - name: tortuga
+    - name: intel-gpu-plugin
+    - name: traefik-00-base
+    - name: cert-manager-config
+    - name: authelia
+  healthChecks:
+    - apiVersion: apps/v1
+      kind: StatefulSet
+      name: tdarr
+      namespace: tortuga
+  postBuild:
+    substituteFrom:
+      - kind: Secret
+        name: seedboxk8s-config
+      - kind: ConfigMap
+        name: seedboxk8s-config
