@@ -27,13 +27,11 @@ kubectl -n renovate get jobs,pods
 kubectl -n renovate describe job "$job"
 ```
 
-## Private Tor image
+## Private Tor and Privoxy images
 
-The renderer resolves `${productionClusterFqdn}` in the Tor image name
-using the reflected `seedboxk8s-config` Secret.
-A regex manager preserves the literal Flux substitution in the manifest
-while looking up the concrete private-registry image.
-Tor image digest pins and updates are eligible for automerge.
+The renderer resolves `${productionClusterFqdn}` using the reflected `seedboxk8s-config` Secret.
+Regex managers preserve the Flux placeholder while looking up each private image.
+Both images' digest pins and updates are eligible for automerge.
 
 The job mounts the reflected `registry-k8s-dockerconfigjson` pull Secret read-only
 and converts its credentials into a Docker `hostRules` entry at runtime.

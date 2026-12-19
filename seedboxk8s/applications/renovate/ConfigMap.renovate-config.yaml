@@ -114,10 +114,13 @@ data:
           "automerge": true
         },
         {
-          "description": "Pin and automerge rebuilt Tor proxy images",
+          "description": "Pin and automerge Tor and Privoxy images",
           "matchManagers": ["custom.regex"],
           "matchDatasources": ["docker"],
-          "matchFileNames": ["seedboxk8s/applications/tor/Deployment.torproxy.yaml"],
+          "matchFileNames": [
+            "seedboxk8s/applications/tor/Deployment.torproxy.yaml",
+            "seedboxk8s/applications/tor/Deployment.torprivoxy.yaml"
+          ],
           "pinDigests": true,
           "automerge": true
         },
@@ -290,15 +293,17 @@ data:
     }
     config.hostRules = config.hostRules || [];
     config.hostRules.push({ hostType: "docker", matchHost: registryHost, username, password });
-    config.customManagers.push({
-      customType: "regex",
-      managerFilePatterns: ["/^seedboxk8s/applications/tor/Deployment\\.torproxy\\.yaml$/"],
-      matchStrings: ["(?<depPrefix>image:\\s*registry\\.\\$\\{productionClusterFqdn\\}/tor/torproxy:)(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?"],
-      autoReplaceStringTemplate: "{{{depPrefix}}}{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}",
-      datasourceTemplate: "docker",
-      depNameTemplate: `${registryHost}/tor/torproxy`,
-      versioningTemplate: "docker",
-    });
+    for (const image of ["torproxy", "torprivoxy"]) {
+      config.customManagers.push({
+        customType: "regex",
+        managerFilePatterns: [`/^seedboxk8s/applications/tor/Deployment\\.${image}\\.yaml$/`],
+        matchStrings: [`(?<depPrefix>image:\\s*registry\\.\\$\\{productionClusterFqdn\\}/tor/${image}:)(?<currentValue>[^\\s@]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?`],
+        autoReplaceStringTemplate: "{{{depPrefix}}}{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}",
+        datasourceTemplate: "docker",
+        depNameTemplate: `${registryHost}/tor/${image}`,
+        versioningTemplate: "docker",
+      });
+    }
 
     fs.writeFileSync(outputPath, `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600 });
 
