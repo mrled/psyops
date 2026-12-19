@@ -56,6 +56,13 @@ data:
           "automerge": true
         },
         {
+          "description": "Update Renovate itself weekly",
+          "matchDatasources": ["docker"],
+          "matchPackageNames": ["renovate/renovate"],
+          "schedule": ["* 9 * * 1"],
+          "updateNotScheduled": false
+        },
+        {
           "description": "Automerge minor and patch updates for selected Helm charts",
           "matchDatasources": ["helm"],
           "matchPackageNames": ["tailscale-operator", "headlamp", "cert-manager", "fluent-bit", "reloader", "opensearch", "opensearch-dashboards"],
