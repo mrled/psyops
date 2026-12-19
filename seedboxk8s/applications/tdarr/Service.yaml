@@ -12,3 +12,7 @@ spec:
       port: 80
       targetPort: http
       protocol: TCP
+    - name: api
+      port: 8266
+      targetPort: api
+      protocol: TCP

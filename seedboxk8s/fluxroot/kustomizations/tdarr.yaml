@@ -12,6 +12,7 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
+    - name: arrchitect
     - name: fluxcfg
     - name: topolvm
     - name: tortuga
@@ -24,6 +25,17 @@ spec:
       kind: StatefulSet
       name: tdarr
       namespace: tortuga
+    - apiVersion: arrchitect.dev/v1alpha1
+      kind: Tdarr
+      name: tdarr
+      namespace: tortuga
+  healthCheckExprs:
+    - apiVersion: arrchitect.dev/v1alpha1
+      kind: Tdarr
+      current: >-
+        has(status.observedGeneration) && status.observedGeneration == metadata.generation &&
+        has(status.conditions) &&
+        status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
   postBuild:
     substituteFrom:
       - kind: Secret

@@ -81,22 +81,16 @@ spec:
               value: "false"
             - name: openBrowser
               value: "false"
-            # Env overrides saved node settings: unpause here after testing the flow.
+            # Start paused; Arrchitect manages worker counts for seedbox-internal.
             - name: startPaused
               value: "true"
-            - name: transcodegpuWorkers
-              value: "1"
-            - name: transcodecpuWorkers
-              value: "0"
-            - name: healthcheckgpuWorkers
-              value: "0"
-            - name: healthcheckcpuWorkers
-              value: "1"
             - name: maxLogSizeMB
               value: "10"
           ports:
             - name: http
               containerPort: 8265
+            - name: api
+              containerPort: 8266
           resources:
             requests:
               cpu: 250m

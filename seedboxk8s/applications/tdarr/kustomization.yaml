@@ -7,3 +7,13 @@ resources:
   - Service.yaml
   - IngressRoute.yaml
   - NetworkPolicy.allow-traefik.yaml
+  - Tdarr.yaml
+  - NetworkPolicy.allow-arrchitect.yaml
+secretGenerator:
+  # The connection requires this reference; with auth disabled, it is not a credential.
+  - name: tdarr-arrchitect-client
+    namespace: tortuga
+    options:
+      disableNameSuffixHash: true
+    literals:
+      - api-key=
