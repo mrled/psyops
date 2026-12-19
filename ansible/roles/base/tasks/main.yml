@@ -54,7 +54,7 @@
     content: "{{ base_motd }}\n"
     dest: /etc/motd
     mode: "0644"
-  when: base_motd
+  when: base_motd | length > 0
 
 - name: Set system hostname to inventory_hostname
   ansible.builtin.hostname:
