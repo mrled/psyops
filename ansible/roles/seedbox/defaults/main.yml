@@ -21,6 +21,13 @@ seedbox_k8s_flux_version: "2.8.8"
 # seedbox_k8s_host_ip is always included automatically.
 # Add tailscale IP, additional IPs, or hostnames here.
 seedbox_k8s_api_sans: []
+
+# Read the same registry address used by Flux instead of duplicating a reserved Service IP.
+seedbox_k8s_registry_config: >-
+  {{ (lookup('ansible.builtin.file',
+      role_path ~ '/../../../seedboxk8s/applications/fluxcfg/ConfigMap.seedboxk8s-config.yaml')
+      | from_yaml).data }}
+
 # Torrent ports (used for firewall rules)
 seedbox_transmission_peer_port: 10298
 seedbox_rtorrent_peer_port: 10395

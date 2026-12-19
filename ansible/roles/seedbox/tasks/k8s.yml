@@ -79,6 +79,17 @@
     group: root
     mode: "0644"
 
+# Image pulls run on the host, outside CoreDNS. Preserve the HTTPS hostname
+# for TLS and the registry's /auth challenge, but bypass the Tailscale proxy.
+- name: Resolve the private registry through its internal ingress on the node
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^\S+\s+{{ seedbox_k8s_registry_config.registryHostname | regex_escape }}(?:\s|$)'
+    line: "{{ seedbox_k8s_registry_config.registryInternalIngressIp }} {{ seedbox_k8s_registry_config.registryHostname }}"
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Install k0s config
   ansible.builtin.template:
     src: k0s.yaml.j2

@@ -17,9 +17,8 @@ spec:
     spec:
       containers:
         - name: torproxy
-          # Renovate restores the digest pin after the initial refresh from latest.
-          image: registry.${productionClusterFqdn}/tor/torproxy:latest
-          imagePullPolicy: Always
+          image: registry.${productionClusterFqdn}/tor/torproxy:latest@sha256:cf8580fe14a74055ea2186e60579c22bec5c88bc5da04de938f4f9bcc6da2bb9
+          imagePullPolicy: IfNotPresent
           ports:
             - name: torproxy
               containerPort: 9050

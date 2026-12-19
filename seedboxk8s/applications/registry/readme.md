@@ -1,5 +1,19 @@
 # An internal cluster registry
 
+## Internal access without Tailscale
+
+Nodes and pods resolve `registry.subliminal.link` to `traefik/registry-internal`,
+which reaches Traefik directly without Tailscale.
+External DNS, HTTPS certificates, and `/auth` are unchanged.
+
+`../fluxcfg/ConfigMap.seedboxk8s-config.yaml` defines the hostname and internal Service IP.
+Flux creates the Service; Ansible configures node `/etc/hosts` and k0s-managed CoreDNS.
+
+This path requires Kubernetes networking, Traefik, registry, and auth.
+Their startup images must be public or cached to avoid a bootstrap dependency.
+
+## TLS background
+
 In order for the cluster to pull images from this,
 you really should just get a real cert from Let's Encrypt.
 

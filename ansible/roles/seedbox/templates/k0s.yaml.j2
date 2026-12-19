@@ -41,6 +41,42 @@ spec:
   network:
     calico: null
     clusterDomain: cluster.local
+    # Let k0s own CoreDNS; patch its generated config rather than fighting reconciliation.
+    coreDNS:
+      patches:
+      - target:
+          kind: ConfigMap
+          name: coredns
+          namespace: kube-system
+        patch:
+          type: MergePatch
+          content: |
+            data:
+              Corefile: |
+                {{ seedbox_k8s_registry_config.registryHostname }}:53 {
+                    errors
+                    hosts {
+                        {{ seedbox_k8s_registry_config.registryInternalIngressIp }} {{ seedbox_k8s_registry_config.registryHostname }}
+                        ttl 30
+                        no_reverse
+                    }
+                }
+                .:53 {
+                    errors
+                    health
+                    ready
+                    kubernetes cluster.local in-addr.arpa ip6.arpa {
+                      pods insecure
+                      ttl 30
+                      fallthrough in-addr.arpa ip6.arpa
+                    }
+                    prometheus :9153
+                    forward . /etc/resolv.conf
+                    cache 30
+                    loop
+                    reload
+                    loadbalance
+                }
     dualStack: {}
     kubeProxy:
       iptables:

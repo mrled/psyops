@@ -8,9 +8,8 @@ Renovate then checks the published `latest` image on its hourly run,
 pins its digest, and automerges digest changes for the Tor deployment.
 Rebuilding is necessary: Renovate cannot update packages inside an existing image.
 
-The deployment temporarily uses unpinned `latest` to replace the obsolete Tor image.
-The next successful Renovate run restores a digest pin.
-Future builds do not affect the running deployment until the digest-update PR merges.
+Tor and Privoxy pin image digests and use `IfNotPresent` for cached restarts.
+New Tor builds deploy when Renovate's digest-update PR merges.
 
 To rebuild immediately, create a job from `cronjob/torproxy-build` in namespace `cicd`.
 Avoid overlapping manual and scheduled builds, since both publish the same tag.
