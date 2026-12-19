@@ -34,7 +34,8 @@ spec:
           image: intel/intel-gpu-plugin:0.37.3
           imagePullPolicy: IfNotPresent
           args:
-            - -shared-dev-num=3
+            # Only can can be used at a time, this just lets us start multiple containers that have to share it
+            - -shared-dev-num=16
             - -bypath=all
           env:
             - name: NODE_NAME
