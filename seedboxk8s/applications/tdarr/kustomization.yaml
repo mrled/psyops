@@ -9,6 +9,8 @@ resources:
   - NetworkPolicy.allow-traefik.yaml
   - Tdarr.yaml
   - NetworkPolicy.allow-arrchitect.yaml
+components:
+  - flows/ios-web
 secretGenerator:
   # The connection requires this reference; with auth disabled, it is not a credential.
   - name: tdarr-arrchitect-client

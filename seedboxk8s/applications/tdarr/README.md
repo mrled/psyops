@@ -4,6 +4,10 @@ Single pod with an internal Intel GPU worker, configured by Arrchitect's
 [`Tdarr` resource](Tdarr.yaml). Open `https://tdarr.${productionClusterFqdn}`
 using Authelia; Tdarr's own authentication is disabled.
 
+The flow graph lives in [`flows/ios-web/flow.yaml`](flows/ios-web/flow.yaml),
+with custom functions in the adjacent `.js` scripts.
+Kustomize assembles the graph and scripts into the rendered `Tdarr` resource.
+
 ## Processing policy
 
 - `/media/Movies`: compatibility conversions; library processing starts disabled.

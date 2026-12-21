@@ -1,0 +1,99 @@
+apiVersion: arrchitect.dev/v1alpha1
+kind: Tdarr
+metadata:
+  name: tdarr
+  namespace: tortuga
+spec:
+  flows:
+    - id: seedbox-ios-web
+      name: Seedbox iOS and web compatibility
+      description: SDR H264 up to 1080p, AAC stereo, MP4 faststart. Review before replacement.
+      flowPlugins:
+        - id: input
+          name: Input file
+          sourceRepo: Community
+          pluginName: inputFile
+          version: 1.0.0
+          inputsDB:
+            fileAccessChecks: "true"
+          position: {x: 300, "y": 0}
+          fpEnabled: true
+        - id: start
+          name: Initialize FFmpeg command
+          sourceRepo: Community
+          pluginName: ffmpegCommandStart
+          version: 1.0.0
+          position: {x: 300, "y": 120}
+          fpEnabled: true
+        - id: plan
+          name: Guard source and plan minimal conversion (output 2 skips)
+          sourceRepo: Community
+          pluginName: customFunction
+          version: 1.0.0
+          position: {x: 300, "y": 240}
+          fpEnabled: true
+          inputsDB:
+            code: ""
+        - id: execute
+          name: Encode or remux to scratch
+          sourceRepo: Community
+          pluginName: ffmpegCommandExecute
+          version: 1.0.0
+          position: {x: 300, "y": 360}
+          fpEnabled: true
+        - id: validate
+          name: Validate streams and duration
+          sourceRepo: Community
+          pluginName: customFunction
+          version: 1.0.0
+          position: {x: 300, "y": 480}
+          fpEnabled: true
+          inputsDB:
+            code: ""
+        - id: health
+          name: Strict CPU decode-check of every video and audio track
+          sourceRepo: Community
+          pluginName: runCli
+          version: 1.0.0
+          inputsDB:
+            userCli: ffmpeg
+            useCustomCliPath: "false"
+            doesCommandCreateOutputFile: "false"
+            outputFileBecomesWorkingFile: "false"
+            cliArguments: '-nostdin -v error -xerror -err_detect explode -i "{{{args.inputFileObj._id}}}" -map 0:v -map 0:a -sn -dn -f null -'
+          position: {x: 300, "y": 600}
+          fpEnabled: true
+        - id: review
+          name: Review output before replacing (auto-accept must stay off)
+          sourceRepo: Community
+          pluginName: requireReview
+          version: 1.0.0
+          position: {x: 300, "y": 720}
+          fpEnabled: true
+        - id: recheck
+          name: Refuse moved or changed sources and destination collisions
+          sourceRepo: Community
+          pluginName: customFunction
+          version: 1.0.0
+          position: {x: 300, "y": 840}
+          fpEnabled: true
+          inputsDB:
+            code: ""
+        - id: replace
+          name: Stage new inode, capture and verify source, install without clobbering
+          sourceRepo: Community
+          pluginName: customFunction
+          version: 1.0.0
+          position: {x: 300, "y": 960}
+          fpEnabled: true
+          inputsDB:
+            code: ""
+      flowEdges:
+        - {id: input-start, source: input, sourceHandle: "1", target: start, targetHandle: null}
+        - {id: start-plan, source: start, sourceHandle: "1", target: plan, targetHandle: null}
+        - {id: plan-execute, source: plan, sourceHandle: "1", target: execute, targetHandle: null}
+        - {id: execute-validate, source: execute, sourceHandle: "1", target: validate, targetHandle: null}
+        - {id: validate-health, source: validate, sourceHandle: "1", target: health, targetHandle: null}
+        - {id: health-review, source: health, sourceHandle: "1", target: review, targetHandle: null}
+        - {id: review-recheck, source: review, sourceHandle: "1", target: recheck, targetHandle: null}
+        - {id: recheck-replace, source: recheck, sourceHandle: "1", target: replace, targetHandle: null}
