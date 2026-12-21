@@ -1,7 +1,7 @@
 {
   "id": null,
   "uid": "seedbox-backups",
-  "title": "Seedbox backups \u2014 orchestration",
+  "title": "Backup orchestration",
   "description": "Prototype using existing kube-state-metrics only. Retained objects and CronJob timestamps are not durable backup, file-freshness or restore verification telemetry.",
   "tags": [
     "seedbox",

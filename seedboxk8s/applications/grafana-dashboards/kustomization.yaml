@@ -14,5 +14,7 @@ configMapGenerator:
 generatorOptions:
   # The sidecar watches updates; stable names avoid delete/create churn.
   disableNameSuffixHash: true
+  annotations:
+    grafana_folder: /tmp/dashboards/Seedbox
   labels:
     grafana_dashboard: "1"

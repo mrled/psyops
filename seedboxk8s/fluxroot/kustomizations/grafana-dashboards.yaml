@@ -13,4 +13,3 @@ spec:
     name: flux-system
   dependsOn:
     - name: prometheus
-  # No postBuild substitution: Grafana owns dashboard template variables.

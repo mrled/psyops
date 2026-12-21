@@ -1,7 +1,7 @@
 {
   "id": null,
   "uid": "seedbox-storage",
-  "title": "Storage — filesystems, devices and PVCs",
+  "title": "Storage: filesystems, devices and PVCs",
   "description": "Storage prototype using standard node-exporter, kubelet and kube-state-metrics metrics. Exporter instances and Kubernetes nodes are deliberately separate identities. Use a single-cluster Prometheus datasource; capacity views are not additive physical inventory.",
   "tags": ["storage", "kubernetes", "prototype"],
   "timezone": "browser",

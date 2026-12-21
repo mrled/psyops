@@ -17,15 +17,20 @@ data:
         userKey: admin-user
         passwordKey: admin-password
 
-      # Dashboard ConfigMaps are reconciled by Flux, not edited in Grafana.
+      # A sidecar to create dashboards defined in seedboxk8s/applications/grafana-dashboards.
+      # It watches ConfigMaps with the `grafana_dashboard` annotation and creates them under /tmp/dashboards,
+      # and then creates them in Grafana.
       sidecar:
         dashboards:
           enabled: true
           label: grafana_dashboard
           labelValue: "1"
           searchNamespace: ALL
+          folder: /tmp/dashboards
+          folderAnnotation: grafana_folder
           provider:
             allowUiUpdates: false
+            foldersFromFilesStructure: true
         datasources:
           uid: prometheus
 

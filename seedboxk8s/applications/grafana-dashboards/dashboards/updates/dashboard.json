@@ -1,7 +1,7 @@
 {
   "id": null,
   "uid": "seedbox-updates",
-  "title": "Seedbox / Updates and runtime",
+  "title": "Updates and runtime",
   "description": "Classic JSON prototype: observed container runtime and Renovate Kubernetes health, not patch compliance. External update intelligence is explicitly pending.",
   "tags": [
     "seedbox",
