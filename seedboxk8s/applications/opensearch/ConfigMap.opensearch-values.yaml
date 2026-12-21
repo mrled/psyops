@@ -54,6 +54,97 @@ data:
       config:
         securityConfigSecret: opensearch-security-config
 
+    # A directory mount receives Secret updates without restarting the pod.
+    # Keep the sidecar image aligned with the chart's OpenSearch image.
+    extraContainers: |
+      - name: security-config-reconciler
+        image: "{{ template "opensearch.dockerRegistry" . }}{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        env:
+          - name: OPENSEARCH_JAVA_HOME
+            value: /usr/share/opensearch/jdk
+          - name: JAVA_OPTS
+            value: "-Xms32m -Xmx128m"
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            set -eu
+
+            config=/security-config
+            admin=/admin-tls
+            work=$(mktemp -d)
+            trap 'rm -rf "$work"' EXIT
+            trap 'exit 0' INT TERM
+            applied=""
+            categories="config:config internal_users:internalusers roles:roles roles_mapping:rolesmapping nodes_dn:nodesdn action_groups:actiongroups tenants:tenants"
+
+            snapshot() {
+              generation=$(readlink -f "$config/..data") || return 1
+              rm -f "$work/"*.yml
+              for entry in $categories; do
+                file=$${entry%:*}
+                cp "$generation/$file.yml" "$work/$file.yml" || return 1
+              done
+            }
+
+            # Poll locally; only start Java when the configuration needs applying.
+            # Kubernetes Secret projection adds its own propagation delay.
+            while :; do
+              # Pin one projected Secret generation so an update cannot mix files.
+              if snapshot; then
+                desired=$(cksum "$work/"*.yml)
+                if test "$desired" != "$applied"; then
+                  echo "Applying OpenSearch security configuration"
+                  success=true
+                  # Only replace the categories managed by this repository.
+                  for entry in $categories; do
+                    file=$${entry%:*}
+                    type=$${entry#*:}
+                    if ! timeout 120 /usr/share/opensearch/plugins/opensearch-security/tools/securityadmin.sh \
+                        -h opensearch-cluster-master.opensearch.svc.cluster.local \
+                        -cacert "$admin/ca.crt" \
+                        -cert "$admin/tls.crt" \
+                        -key "$admin/tls.key" \
+                        -f "$work/$file.yml" -t "$type" -icl; then
+                      success=false
+                      break
+                    fi
+                  done
+                  if test "$success" = true; then
+                    applied=$desired
+                    echo "OpenSearch security configuration applied"
+                  else
+                    echo "Security configuration application failed; retrying in 30s" >&2
+                    sleep 30
+                  fi
+                fi
+              else
+                echo "Cannot snapshot security configuration; retrying" >&2
+                sleep 30
+              fi
+              sleep 5
+            done
+        volumeMounts:
+          - name: security-config-complete
+            mountPath: /security-config
+            readOnly: true
+          - name: admin-tls
+            mountPath: /admin-tls
+            readOnly: true
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 384Mi
+
     opensearchJavaOpts: "-Xmx1g -Xms1g"
 
     resources:

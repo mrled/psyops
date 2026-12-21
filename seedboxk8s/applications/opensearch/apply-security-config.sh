@@ -4,9 +4,9 @@ set -eu
 # Apply the OpenSearch security configuration (internal_users, roles, roles_mapping, etc.)
 # to a running cluster using securityadmin.sh.
 #
-# This is necessary because the helm chart only runs securityadmin on initial install.
-# Any subsequent changes to Secret.opensearch-security-config.yaml require running this script manually
-# after Flux has synced the Secret (wait ~60s for the mounted files to update).
+# The security-config-reconciler sidecar normally applies changes automatically.
+# This script is a manual recovery/debugging path; wait for the mounted Secret
+# to update after Flux syncs before invoking it.
 
 echo "Applying security config via securityadmin.sh..."
 kubectl exec -n opensearch opensearch-cluster-master-0 -- \
