@@ -17,6 +17,18 @@ data:
         userKey: admin-user
         passwordKey: admin-password
 
+      # Dashboard ConfigMaps are reconciled by Flux, not edited in Grafana.
+      sidecar:
+        dashboards:
+          enabled: true
+          label: grafana_dashboard
+          labelValue: "1"
+          searchNamespace: ALL
+          provider:
+            allowUiUpdates: false
+        datasources:
+          uid: prometheus
+
       # Auth proxy - trusts Remote-User set by Authelia.
       grafana.ini:
         database:
