@@ -26,3 +26,11 @@ spec:
       enabled: false
     config:
       unsafeUseServiceAccountToken: true
+    volumes:
+      - name: seedbox-shortcuts
+        configMap:
+          name: headlamp-seedbox-shortcuts
+    volumeMounts:
+      - name: seedbox-shortcuts
+        mountPath: /headlamp/plugins/seedbox-shortcuts
+        readOnly: true

@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: headlamp-seedbox-shortcuts
+  namespace: headlamp
+data:
+  package.json: |
+    {
+      "name": "seedbox-shortcuts",
+      "version": "1.0.0",
+      "description": "Flux sidebar shortcuts and browser-local table defaults.",
+      "devDependencies": {
+        "@kinvolk/headlamp-plugin": "0.13.1"
+      }
+    }
+  main.js: |
+    // Plain JavaScript using the same runtime API as Headlamp's plugin bundles.
+    (function () {
+      'use strict';
+
+      // Headlamp stores this preference in the browser, not the cluster.
+      // Keep existing choices, including values other than 100.
+      try {
+        if (localStorage.getItem('tables_rows_per_page') === null) {
+          localStorage.setItem('tables_rows_per_page', '100');
+        }
+      } catch (error) {
+        // Storage may be unavailable; sidebar shortcuts should still load.
+        console.warn('seedbox-shortcuts: could not set the table default', error);
+      }
+
+      const { registerSidebarEntry } = window.pluginLib;
+
+      // A subheader keeps the links visible without expanding a group first.
+      registerSidebarEntry({
+        parent: null,
+        name: 'seedbox-flux',
+        label: 'Flux',
+        entryType: 'subheader',
+      });
+
+      const resources = [
+        ['kustomizations', 'Kustomizations', 'kustomizations.kustomize.toolkit.fluxcd.io'],
+        ['helmreleases', 'HelmReleases', 'helmreleases.helm.toolkit.fluxcd.io'],
+      ];
+
+      for (const [name, label, crd] of resources) {
+        registerSidebarEntry({
+          parent: 'seedbox-flux',
+          name: 'seedbox-flux-' + name,
+          label,
+          url: '/customresources/' + crd,
+          useClusterURL: true,
+        });
+      }
+    })();
