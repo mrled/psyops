@@ -80,6 +80,7 @@
       - libavcodec-freeworld
       - neovim-qt
       - thunderbird
+      - torbrowser-launcher
       - vlc
       - vlc-plugin-ffmpeg
       - vlc-plugin-samba
