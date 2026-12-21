@@ -1,284 +1,974 @@
 {
   "id": null,
   "uid": "seedbox-storage",
-  "title": "Storage: filesystems, devices and PVCs",
-  "description": "Storage prototype using standard node-exporter, kubelet and kube-state-metrics metrics. Exporter instances and Kubernetes nodes are deliberately separate identities. Use a single-cluster Prometheus datasource; capacity views are not additive physical inventory.",
-  "tags": ["storage", "kubernetes", "prototype"],
+  "title": "🔮 Storage",
+  "description": "seedboxmedia filesystem and root-LV diskstats, PV-backed Topo LV I/O and PVC accounting in seedbox/cl_tagasaw only. Udev-backed LV mapping required; live series unverified. No physical-disk attribution or boot-VG inventory.",
+  "tags": [
+    "storage",
+    "kubernetes",
+    "seedbox"
+  ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 3,
   "editable": true,
   "refresh": "1m",
-  "time": {"from": "now-24h", "to": "now"},
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
   "timepicker": {},
-  "annotations": {"list": []},
+  "annotations": {
+    "list": []
+  },
   "links": [],
   "templating": {
     "list": [
       {
         "name": "exporter_instance",
-        "label": "Node-exporter instance (not Kubernetes node)",
+        "label": "Media exporter (filesystem and LV I/O)",
         "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "definition": "label_values(node_uname_info, instance)",
-        "query": {"query": "label_values(node_uname_info, instance)", "refId": "ExporterInstances"},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(node_filesystem_size_bytes{mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}, instance)",
+        "query": {
+          "query": "label_values(node_filesystem_size_bytes{mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}, instance)",
+          "refId": "ExporterInstances"
+        },
         "refresh": 1,
         "sort": 1,
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
-        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
         "options": []
       },
       {
         "name": "namespace",
-        "label": "Kubernetes namespace (PVCs and consumers)",
+        "label": "Topo PVC namespace",
         "type": "query",
-        "datasource": {"type": "prometheus", "uid": "prometheus"},
-        "definition": "label_values(kube_persistentvolumeclaim_info, namespace)",
-        "query": {"query": "label_values(kube_persistentvolumeclaim_info, namespace)", "refId": "Namespaces"},
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(kube_persistentvolumeclaim_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"}, namespace)",
+        "query": {
+          "query": "label_values(kube_persistentvolumeclaim_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"}, namespace)",
+          "refId": "Namespaces"
+        },
         "refresh": 1,
         "sort": 1,
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
-        "current": {"selected": true, "text": "All", "value": "$__all"},
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
         "options": []
       }
     ]
   },
   "panels": [
     {
+      "id": 20,
+      "type": "row",
+      "title": "seedboxmedia · seedbox/media",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
       "id": 1,
       "type": "text",
-      "title": "Prototype — scope, missing inventory and capacity accounting",
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 0},
+      "title": "Scope & telemetry limits",
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 24,
+        "h": 5
+      },
       "options": {
         "mode": "markdown",
-        "content": "## Pending: physical storage and LVM inventory\n**LVM physical volume / VG / LV inventory is not implemented.** Raw disk capacity versus mirrored logical capacity cannot be inferred from these panels. **TopoLVM-specific metrics still require verification** against the deployed exporter/version; no VG/LV or TopoLVM metric names are assumed here.\n\n- **Requested ≠ used.** PVC requests and PV provisioned capacities are Kubernetes declarations, not actual consumption or physical free space. Do not add them to filesystem totals.\n- **CSI drivers may not report `kubelet_volume_stats_*`.** Missing volume data is unknown, not zero; raw block volumes may lack filesystem/inode stats.\n- **NFS/shared capacity must not be summed across nodes or mounts.** The same backend may appear repeatedly; bind mounts, partitions, RAID and device-mapper layers can also overlap. Device I/O is not physical capacity.\n- The **exporter-instance filter applies only to host panels**; the **namespace filter applies only to PVC/consumer panels**. PV inventory is cluster-wide. An exporter `instance` is not assumed to be a Kubernetes `node`; there is no host-to-node or device-to-PVC join.\n- Use a **single-cluster datasource**. Duplicate scrape series are collapsed with `max`/`group`, not summed; conflicting duplicate observations are not reconciled. PVC consumer placement comes from pod metadata, not from the exporter address, and does not prove a volume is mounted or where its backend lives."
+        "content": "**seedboxmedia** selects only the local ext4 mount `/mnt/seedboxmedia` on `seedbox/media`, excluding NFS copies and boot filesystems. Filesystem size is usable logical capacity, not raw disk capacity. LV I/O requires diskstats and readable host udev data (`DM_NAME`, `DM_VG_NAME`, `DM_LV_NAME`); missing udev means missing I/O, and empty `lv_layer` excludes internal layers. Exporter instances are not assumed to be Kubernetes nodes. Live telemetry is unverified; missing data is unknown, not zero."
       }
     },
     {
       "id": 2,
       "type": "table",
-      "title": "Filesystem inventory — bytes per exporter / device / mount",
-      "description": "Instant size and available bytes from node-exporter, not a physical disk inventory. Available is space available to unprivileged users. Virtual memory/control filesystems are excluded; NFS and other shared mounts remain visible. Never sum mounts or hosts without identifying shared backends.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 9, "w": 24, "x": 0, "y": 10},
+      "title": "seedboxmedia · actual filesystem space",
+      "description": "Deduplicated per exporter/device/mount. Used = size − free, not size − available. Reserved blocks explain the difference. Never sum duplicate/shared views.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
       "targets": [
-        {"refId": "A", "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_size_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"})", "format": "table", "instant": true},
-        {"refId": "B", "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"})", "format": "table", "instant": true}
+        {
+          "refId": "A",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_size_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_size_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) - max by (instance, device, mountpoint, fstype) (node_filesystem_free_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "D",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_free_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        }
       ],
-      "transformations": [{"id": "merge", "options": {}}, {"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value #A": "Size", "Value #B": "Available"}}}],
-      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Capacity",
+              "Value #B": "Used blocks",
+              "Value #C": "Available to users",
+              "Value #D": "Free including reserved"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Filesystem space unavailable to users (%)",
-      "description": "100 × (1 − available / size), including reserved blocks; this is not precisely allocated-block usage. Zero-size filesystems are omitted. Shared/NFS mounts are separate series, never summed.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 19},
-      "targets": [{"refId": "A", "expr": "100 * (1 - max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}) / (max by (instance, device, mountpoint, fstype) (node_filesystem_size_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}) > 0))", "legendFormat": "{{instance}} {{device}} {{mountpoint}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}, "tooltip": {"mode": "multi"}}
+      "title": "seedboxmedia · space unavailable to users (%)",
+      "description": "Includes reserved blocks; not identical to allocated-block usage.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 6,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) / (max by (instance, device, mountpoint, fstype) (node_filesystem_size_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) > 0))",
+          "range": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "type": "table",
+      "title": "seedboxmedia · actual inode inventory",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_files{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_files{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) - max by (instance, device, mountpoint, fstype) (node_filesystem_files_free{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "expr": "max by (instance, device, mountpoint, fstype) (node_filesystem_files_free{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"})",
+          "instant": true,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Total inodes",
+              "Value #B": "Used inodes",
+              "Value #C": "Free inodes"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Filesystem inode usage (%)",
-      "description": "100 × (1 − free inodes / total inodes). Filesystems with no inode capacity are omitted, not treated as empty. Includes each exported mount independently.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 19},
-      "targets": [{"refId": "A", "expr": "100 * (1 - max by (instance, device, mountpoint, fstype) (node_filesystem_files_free{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}) / (max by (instance, device, mountpoint, fstype) (node_filesystem_files{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}) > 0))", "legendFormat": "{{instance}} {{device}} {{mountpoint}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}, "tooltip": {"mode": "multi"}}
+      "title": "seedboxmedia · inode usage (%)",
+      "description": "Filesystems without inode capacity are omitted, not treated as empty.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "100 * (1 - max by (instance, device, mountpoint, fstype) (node_filesystem_files_free{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) / (max by (instance, device, mountpoint, fstype) (node_filesystem_files{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) > 0))",
+          "range": true,
+          "legendFormat": "{{instance}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     },
     {
-      "id": 5,
+      "id": 19,
       "type": "timeseries",
-      "title": "Device throughput — reads and writes",
-      "description": "Rates of standard node-exporter diskstats counters, per exporter and device. Includes physical and virtual/block-stack devices; summing layers double-counts I/O. Does not map devices to PVCs.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 27},
+      "title": "seedboxmedia · space runway (days)",
+      "description": "Available bytes divided by negative 6-hour regression slope. Flat/growing or missing trends are absent. Extrapolation assumes the trend continues; short histories and bursty writes are not reliable forecasts.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 8
+      },
       "targets": [
-        {"refId": "A", "expr": "max by (instance, device) (rate(node_disk_read_bytes_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{device}} read", "range": true},
-        {"refId": "B", "expr": "max by (instance, device) (rate(node_disk_written_bytes_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{device}} write", "range": true}
+        {
+          "refId": "A",
+          "expr": "-1 * max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}) / (deriv((max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",mountpoint=\"/mnt/seedboxmedia\",fstype=\"ext4\",device=~\"/dev/mapper/seedbox-media|/dev/seedbox/media\"}))[6h:5m]) < 0) / 86400",
+          "range": true,
+          "legendFormat": "{{instance}}"
+        }
       ],
-      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0}, "overrides": []},
-      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "d",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     },
     {
-      "id": 6,
+      "id": 22,
       "type": "timeseries",
-      "title": "Device IOPS — reads and writes",
-      "description": "Completed read/write operations per second, not application-level requests. Duplicate scrapes are collapsed after rate calculation. Devices are not additive across storage layers.",
+      "title": "seedboxmedia · LV throughput (read + write)",
+      "description": "Logical root-LV bytes/s, not physical mirror/HDD traffic. Rates are calculated before scrape deduplication. Requires udev DM_VG_NAME/DM_LV_NAME; live series unverified. Missing data is unknown.",
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 27},
-      "targets": [
-        {"refId": "A", "expr": "max by (instance, device) (rate(node_disk_reads_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{device}} reads", "range": true},
-        {"refId": "B", "expr": "max by (instance, device) (rate(node_disk_writes_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{device}} writes", "range": true}
-      ],
-      "fieldConfig": {"defaults": {"unit": "iops", "min": 0}, "overrides": []},
-      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+      "gridPos": {"x": 0, "y": 30, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "(max by (instance, device) (rate(node_disk_read_bytes_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) + max by (instance, device) (rate(node_disk_written_bytes_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))) * on (instance, device) group_left (vg_name, lv_name) group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=\"seedbox\",lv_name=\"media\",lv_layer=\"\"})", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 25,
+      "type": "timeseries",
+      "title": "seedboxmedia · LV IOPS (read + write)",
+      "description": "Completed logical read/write operations per second on the root LV. Does not include discard/flush operations or sum mirror legs. Udev-backed mapping required; live coverage unverified.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 30, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "(max by (instance, device) (rate(node_disk_reads_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) + max by (instance, device) (rate(node_disk_writes_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))) * on (instance, device) group_left (vg_name, lv_name) group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=\"seedbox\",lv_name=\"media\",lv_layer=\"\"})", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "iops", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 26,
+      "type": "timeseries",
+      "title": "seedboxmedia · LV busy time (%)",
+      "description": "100 × rate of root-LV I/O time. Kernel/device-mapper accounting is not physical disk saturation or a measure of mirror redundancy. Not clamped; unsupported/missing counters remain unknown.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 38, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "100 * max by (instance, device) (rate(node_disk_io_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) * on (instance, device) group_left (vg_name, lv_name) group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=\"seedbox\",lv_name=\"media\",lv_layer=\"\"})", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 27,
+      "type": "timeseries",
+      "title": "seedboxmedia · LV mean read/write latency",
+      "description": "Read + write time divided by completed read + write operations: operation-weighted mean seconds, not percentile or application latency. Idle intervals (zero completions) are omitted, never forced to zero. Logical root-LV accounting only.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 38, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "((max by (instance, device) (rate(node_disk_read_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) + max by (instance, device) (rate(node_disk_write_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))) / ((max by (instance, device) (rate(node_disk_reads_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) + max by (instance, device) (rate(node_disk_writes_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))) > 0)) * on (instance, device) group_left (vg_name, lv_name) group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=\"seedbox\",lv_name=\"media\",lv_layer=\"\"})", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 23,
+      "type": "row",
+      "title": "Topo PVCs · seedbox (slow mirror) / cl_tagasaw (fast single)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 46,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 24,
+      "type": "text",
+      "title": "TopoLVM capacity accounting",
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 24,
+        "h": 5
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "`seedbox-slow-mirror` uses VG **seedbox** (mirror); `seedbox-bootdisk-fast-single` uses **cl_tagasaw** (single), excluding **tagasaw-vg** boot storage. Topo I/O and mapping require root LVs with exact `topolvm.io` CSI-handle matches in these classes and ignore both namespace and media-exporter selectors. Missing udev means missing I/O; missing KSM or kubelet CSI stats also leave gaps, and live telemetry remains unverified. VG free/limit telemetry is unavailable; PVC requests and PV capacities are declarations, not usage or raw/free capacity. Media and slow PVCs share seedbox, so do not add filesystem/PVC totals; consumer placement is not backend ownership."
+      }
     },
     {
       "id": 7,
       "type": "timeseries",
       "title": "PVC observed used bytes — kubelet",
-      "description": "Observed filesystem usage only where the CSI driver/kubelet reports volume stats. Max per claim collapses duplicate scrapes and multiple reporting nodes; it is not a sum of consumers. Missing samples are unknown, never filled with zero.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 35},
-      "targets": [{"refId": "A", "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:regex}\"})", "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+      "description": "Observed filesystem usage only where the CSI driver/kubelet reports volume stats. Max per claim collapses duplicate scrapes and multiple reporting nodes; it is not a sum of consumers. Missing samples are unknown, never filled with zero. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 52
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:regex}\"})) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     },
     {
       "id": 8,
       "type": "timeseries",
       "title": "PVC observed usage (%) — kubelet",
-      "description": "Used / capacity is calculated per reporting instance before taking the maximum per claim, avoiding ratios of unrelated reporters. Zero capacity is omitted. A shared backend can appear under multiple claims; do not sum them.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 35},
-      "targets": [{"refId": "A", "expr": "100 * max by (namespace, persistentvolumeclaim) (max by (instance, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:regex}\"}) / (max by (instance, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:regex}\"}) > 0))", "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}, "tooltip": {"mode": "multi"}}
+      "description": "Used / capacity is calculated per reporting instance before taking the maximum per claim, avoiding ratios of unrelated reporters. Zero capacity is omitted. A shared backend can appear under multiple claims; do not sum them. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 52
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(100 * max by (namespace, persistentvolumeclaim) (max by (instance, namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{namespace=~\"${namespace:regex}\"}) / (max by (instance, namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:regex}\"}) > 0))) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "legendFormat": "{{namespace}} / {{persistentvolumeclaim}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
     },
     {
       "id": 9,
       "type": "table",
       "title": "PVC observed filesystem capacity — kubelet",
-      "description": "Instant maximum reported capacity per claim, not a provisioned or physical storage total. CSI volume stats may be absent. Capacity and available space on shared filesystems can refer to the same backend across claims and nodes.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 43},
+      "description": "Instant maximum reported capacity per claim, not a provisioned or physical storage total. CSI volume stats may be absent. Capacity and available space on shared filesystems can refer to the same backend across claims and nodes. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 60
+      },
       "targets": [
-        {"refId": "A", "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:regex}\"})", "format": "table", "instant": true},
-        {"refId": "B", "expr": "max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{namespace=~\"${namespace:regex}\"})", "format": "table", "instant": true}
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{namespace=~\"${namespace:regex}\"})) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "(max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{namespace=~\"${namespace:regex}\"})) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
       ],
-      "transformations": [{"id": "merge", "options": {}}, {"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value #A": "Observed capacity", "Value #B": "Observed available"}}}],
-      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Observed capacity",
+              "Value #B": "Observed available"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 10,
       "type": "table",
       "title": "PVC requested capacity — Kubernetes declaration",
-      "description": "Kube-state-metrics PVC resource requests, deduplicated per namespace/claim. Requested is not used and may differ from kubelet filesystem capacity or PV provisioned capacity. This table intentionally does not require a successful PV binding or volume-stats scrape.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 43},
-      "targets": [{"refId": "A", "expr": "max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=~\"${namespace:regex}\"})", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value": "Requested capacity"}}}],
-      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "description": "Kube-state-metrics PVC resource requests, deduplicated per namespace/claim. Requested is not used and may differ from kubelet filesystem capacity or PV provisioned capacity. This table intentionally does not require a successful PV binding or volume-stats scrape. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 60
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace=~\"${namespace:regex}\"})) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Requested capacity"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 11,
       "type": "table",
       "title": "PVC binding inventory — storage class and PV name",
-      "description": "One row per observed namespace/claim/storage-class/PV tuple from kube-state-metrics. An empty volumename means no assigned PV. Value is an info-metric sentinel, hidden here. No node-exporter identity is involved.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 51},
-      "targets": [{"refId": "A", "expr": "group by (namespace, persistentvolumeclaim, storageclass, volumename, volumemode) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\"})", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "Value": true}}}],
-      "fieldConfig": {"defaults": {}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "description": "One row per observed namespace/claim/storage-class/PV tuple from kube-state-metrics. An empty volumename means no assigned PV. Value is an info-metric sentinel, hidden here. No node-exporter identity is involved. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 68
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "group by (namespace, persistentvolumeclaim, storageclass, volumename, volumemode) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 12,
       "type": "table",
       "title": "PVC current binding phase",
-      "description": "Only active phase series (value 1) are retained; inactive one-hot phase series are omitted. Duplicate scrapes collapse per namespace/claim/phase. Conflicting phase observations may appear as separate rows rather than being silently resolved.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 51},
-      "targets": [{"refId": "A", "expr": "max by (namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{namespace=~\"${namespace:regex}\"}) == 1", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "Value": true}}}],
-      "fieldConfig": {"defaults": {}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "description": "Only active phase series (value 1) are retained; inactive one-hot phase series are omitted. Duplicate scrapes collapse per namespace/claim/phase. Conflicting phase observations may appear as separate rows rather than being silently resolved. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 68
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (namespace, persistentvolumeclaim, phase) (kube_persistentvolumeclaim_status_phase{namespace=~\"${namespace:regex}\"}) == 1) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 13,
       "type": "table",
       "title": "Assigned PV provisioned capacity per PVC",
-      "description": "Joins claim volumename to PV persistentvolume after explicit label normalization. PV capacity is reduced to one series per PV before the many-claims-to-one-PV join; duplicate scrapes cannot multiply rows. Unbound claims and missing PV metrics are absent here (see binding inventory). This is declared PV capacity, not used bytes or raw/mirrored capacity.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 59},
-      "targets": [{"refId": "A", "expr": "group by (namespace, persistentvolumeclaim, storageclass, volumename) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",volumename!=\"\"}) * on (volumename) group_left max by (volumename) (label_replace(max by (persistentvolume) (kube_persistentvolume_capacity_bytes), \"volumename\", \"$1\", \"persistentvolume\", \"(.+)\"))", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value": "Assigned PV provisioned capacity"}}}],
-      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "description": "Joins claim volumename to PV persistentvolume after explicit label normalization. PV capacity is reduced to one series per PV before the many-claims-to-one-PV join; duplicate scrapes cannot multiply rows. Unbound claims and missing PV metrics are absent here (see binding inventory). This is declared PV capacity, not used bytes or raw/mirrored capacity. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 76
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "group by (namespace, persistentvolumeclaim, storageclass, volumename) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",volumename!=\"\"}) * on (volumename) group_left max by (volumename) (label_replace(max by (persistentvolume) (kube_persistentvolume_capacity_bytes), \"volumename\", \"$1\", \"persistentvolume\", \"(.+)\"))",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Assigned PV provisioned capacity"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 14,
       "type": "table",
-      "title": "All PVs — provisioned capacity (cluster-wide)",
-      "description": "All declared persistent volume capacities, including PVs without a PVC. Intentionally independent of namespace and exporter-instance filters. Separate PV objects may reference overlapping/shared backing storage; do not sum as physical capacity.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 67},
-      "targets": [{"refId": "A", "expr": "max by (persistentvolume) (kube_persistentvolume_capacity_bytes)", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true}, "renameByName": {"Value": "Provisioned capacity"}}}],
-      "fieldConfig": {"defaults": {"unit": "bytes"}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "title": "Topo PVs — provisioned capacity (both classes)",
+      "description": "Both Topo storage classes only, including PVs without claims. Independent of the namespace and media-exporter selectors. Declared PV state/capacity is not physical VG inventory.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 84
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (persistentvolume) (kube_persistentvolume_capacity_bytes)) and on (persistentvolume) group by (persistentvolume) (kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Provisioned capacity"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 15,
       "type": "table",
-      "title": "All PVs — current phase (cluster-wide)",
-      "description": "Active Kubernetes PV phases only. Released/Available/Pending/Failed volumes remain visible even without a namespaced claim. Independent of both dashboard selectors.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 67},
-      "targets": [{"refId": "A", "expr": "max by (persistentvolume, phase) (kube_persistentvolume_status_phase) == 1", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "Value": true}}}],
-      "fieldConfig": {"defaults": {}, "overrides": []},
-      "options": {"showHeader": true, "cellHeight": "sm"}
+      "title": "Topo PVs — current phase (both classes)",
+      "description": "Both Topo storage classes only, including PVs without claims. Independent of the namespace and media-exporter selectors. Declared PV state/capacity is not physical VG inventory.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 84
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(max by (persistentvolume, phase) (kube_persistentvolume_status_phase) == 1) and on (persistentvolume) group by (persistentvolume) (kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
       "id": 16,
       "type": "table",
       "title": "PVC consumer placement — Kubernetes node (not exporter instance)",
-      "description": "Pod PVC references joined to kube_pod_info on namespace/pod/uid. Group removes duplicate scrape and repeated volume references; topk selects at most one metadata row per pod UID before group_left, preventing many-to-many joins. Inconsistent node metadata is arbitrarily reduced, not reconciled. Unscheduled pods and missing metadata are omitted. A reference is not proof of a running pod, successful mount, volume attachment or backend location.",
+      "description": "Pod PVC references joined to kube_pod_info on namespace/pod/uid. Group removes duplicate scrape and repeated volume references; topk selects at most one metadata row per pod UID before group_left, preventing many-to-many joins. Inconsistent node metadata is arbitrarily reduced, not reconciled. Unscheduled pods and missing metadata are omitted. A reference is not proof of a running pod, successful mount, volume attachment or backend location. Restricted to storage classes seedbox-slow-mirror and seedbox-bootdisk-fast-single; no host disk or boot-VG metrics.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 92
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(group by (namespace, pod, uid, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info{namespace=~\"${namespace:regex}\",persistentvolumeclaim!=\"\"}) * on (namespace, pod, uid) group_left (node) topk by (namespace, pod, uid) (1, group by (namespace, pod, uid, node) (kube_pod_info{namespace=~\"${namespace:regex}\",node!=\"\"}))) and on (namespace, persistentvolumeclaim) group by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{namespace=~\"${namespace:regex}\",storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\"})",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true,
+              "uid": true
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Topo PV-backed LV · throughput (read + write)",
+      "description": "Per logical root LV, not whole-device traffic. Restricted to seedbox/cl_tagasaw, excluding media and internal layers, then exact LV-name membership in Topo PV CSI handles for the two classes. No namespace/media-exporter filtering; missing KSM/udev/diskstats yields gaps. Live series unverified.",
       "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 10, "w": 24, "x": 0, "y": 75},
-      "targets": [{"refId": "A", "expr": "group by (namespace, pod, uid, persistentvolumeclaim) (kube_pod_spec_volumes_persistentvolumeclaims_info{namespace=~\"${namespace:regex}\",persistentvolumeclaim!=\"\"}) * on (namespace, pod, uid) group_left (node) topk by (namespace, pod, uid) (1, group by (namespace, pod, uid, node) (kube_pod_info{namespace=~\"${namespace:regex}\",node!=\"\"}))", "format": "table", "instant": true}],
-      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "Value": true, "uid": true}}}],
+      "gridPos": {"x": 0, "y": 102, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "(max by (instance, device) (rate(node_disk_read_bytes_total[$__rate_interval])) + max by (instance, device) (rate(node_disk_written_bytes_total[$__rate_interval]))) * on (instance, device) group_left (vg_name, lv_name) (group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_layer=\"\"}) and on (lv_name) group by (lv_name) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\")))", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "Bps", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 29,
+      "type": "timeseries",
+      "title": "Topo PV-backed LV · IOPS (read + write)",
+      "description": "Completed logical read/write operations per LV, excluding discard/flush. Exact matching to Topo PV CSI handles, not an assumption that all LVs in the allowed VGs are CSI. Independent of namespace/media-exporter selectors; live coverage unverified.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 102, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "(max by (instance, device) (rate(node_disk_reads_completed_total[$__rate_interval])) + max by (instance, device) (rate(node_disk_writes_completed_total[$__rate_interval]))) * on (instance, device) group_left (vg_name, lv_name) (group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_layer=\"\"}) and on (lv_name) group by (lv_name) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\")))", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "iops", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 30,
+      "type": "timeseries",
+      "title": "Topo PV-backed LV · busy time (%)",
+      "description": "100 × rate of root-LV I/O time, not physical disk saturation. Exact Topo PV CSI-handle membership required. Kernel/device-mapper accounting may differ from hardware utilization. Independent of namespace/media-exporter selectors; unsupported/missing counters are unknown.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 110, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "100 * max by (instance, device) (rate(node_disk_io_time_seconds_total[$__rate_interval])) * on (instance, device) group_left (vg_name, lv_name) (group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_layer=\"\"}) and on (lv_name) group by (lv_name) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\")))", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 31,
+      "type": "timeseries",
+      "title": "Topo PV-backed LV · mean read/write latency",
+      "description": "Operation-weighted read + write time / completed read + write operations, in seconds. Idle intervals omitted; not application latency or a percentile. Exact Topo PV CSI-handle membership required. Independent of namespace/media-exporter selectors; live series unverified.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 12, "y": 110, "w": 12, "h": 8},
+      "targets": [{"refId": "A", "expr": "((max by (instance, device) (rate(node_disk_read_time_seconds_total[$__rate_interval])) + max by (instance, device) (rate(node_disk_write_time_seconds_total[$__rate_interval]))) / ((max by (instance, device) (rate(node_disk_reads_completed_total[$__rate_interval])) + max by (instance, device) (rate(node_disk_writes_completed_total[$__rate_interval]))) > 0)) * on (instance, device) group_left (vg_name, lv_name) (group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_layer=\"\"}) and on (lv_name) group by (lv_name) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\")))", "range": true, "legendFormat": "{{instance}} {{vg_name}}/{{lv_name}}"}],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "custom": {"spanNulls": false}}, "overrides": []},
+      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
+    },
+    {
+      "id": 33,
+      "type": "table",
+      "title": "Topo PV-backed root-LV mapping · PV and PVC identity",
+      "description": "Only seedbox/cl_tagasaw root LVs with exact Topo CSI-handle matches in the two allowed classes; media, boot VG and internal layers excluded. PV persistentvolume is normalized to volumename for the claim join. Duplicate scrapes are collapsed; ambiguous handle-to-PV mappings are omitted, while missing/ambiguous claim or uname metadata leaves those labels blank without dropping the mapping. Hostname is node_uname_info.nodename, not assumed Kubernetes-node identity. Independent of namespace/media-exporter selectors; live series unverified, no capacity inferred.",
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "gridPos": {"x": 0, "y": 118, "w": 24, "h": 10},
+      "targets": [{"refId": "A", "expr": "group by (instance, device, vg_name, lv_name) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_name!=\"\",lv_layer=\"\"}) * on (lv_name) group_left (volumename) (group by (lv_name, volumename) (label_replace(label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\"), \"volumename\", \"$1\", \"persistentvolume\", \"(.+)\")) and on (lv_name) (count by (lv_name) (group by (lv_name, persistentvolume) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"lv_name\", \"$1\", \"csi_volume_handle\", \"(.+)\"))) == 1)) * on (volumename) group_left (namespace, persistentvolumeclaim) ((group by (volumename, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",volumename!=\"\"}) and on (volumename) (count by (volumename) (group by (volumename, namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",volumename!=\"\"})) == 1)) or on (volumename) group by (volumename) (label_replace(kube_persistentvolume_info{storageclass=~\"seedbox-slow-mirror|seedbox-bootdisk-fast-single\",csi_driver=\"topolvm.io\",csi_volume_handle!=\"\"}, \"volumename\", \"$1\", \"persistentvolume\", \"(.+)\"))) * on (instance) group_left (nodename) ((group by (instance, nodename) (node_uname_info) and on (instance) (count by (instance) (group by (instance, nodename) (node_uname_info)) == 1)) or on (instance) group by (instance) (node_disk_device_mapper_info{vg_name=~\"seedbox|cl_tagasaw\",lv_name!=\"media\",lv_name!=\"\",lv_layer=\"\"}))", "format": "table", "instant": true}],
+      "transformations": [{"id": "organize", "options": {"excludeByName": {"Time": true, "Value": true}, "indexByName": {"nodename": 0, "instance": 1, "device": 2, "vg_name": 3, "lv_name": 4, "volumename": 5, "namespace": 6, "persistentvolumeclaim": 7}, "renameByName": {"nodename": "Node hostname (uname)", "instance": "Exporter instance", "device": "Device", "vg_name": "VG", "lv_name": "LV", "volumename": "PV", "namespace": "Namespace", "persistentvolumeclaim": "PVC"}}}],
       "fieldConfig": {"defaults": {}, "overrides": []},
       "options": {"showHeader": true, "cellHeight": "sm"}
-    },
-    {
-      "id": 17,
-      "type": "timeseries",
-      "title": "Device busy time (%)",
-      "description": "100 × rate of disk I/O time, per exporter and device. Duplicate scrapes are collapsed after rate calculation. Busy time is not queue depth or a reliable saturation measure for parallel devices; do not sum storage layers.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 85},
-      "targets": [{"refId": "A", "expr": "100 * max by (instance, device) (rate(node_disk_io_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval]))", "legendFormat": "{{instance}} {{device}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull", "max"]}, "tooltip": {"mode": "multi"}}
-    },
-    {
-      "id": 18,
-      "type": "timeseries",
-      "title": "Device average read / write latency",
-      "description": "Rate of cumulative read/write time divided by the corresponding completed-operation rate, in seconds per operation. Each rate is deduplicated per exporter/device before division. Idle directions (no completed operations) are omitted, not shown as zero latency. Diskstats latency is not application end-to-end latency.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 85},
-      "targets": [
-        {"refId": "A", "expr": "max by (instance, device) (rate(node_disk_read_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) / (max by (instance, device) (rate(node_disk_reads_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) > 0)", "legendFormat": "{{instance}} {{device}} read", "range": true},
-        {"refId": "B", "expr": "max by (instance, device) (rate(node_disk_write_time_seconds_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) / (max by (instance, device) (rate(node_disk_writes_completed_total{instance=~\"${exporter_instance:regex}\"}[$__rate_interval])) > 0)", "legendFormat": "{{instance}} {{device}} write", "range": true}
-      ],
-      "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []},
-      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
-    },
-    {
-      "id": 19,
-      "type": "timeseries",
-      "title": "Filesystem runway — days until available space runs out",
-      "description": "Current available bytes / declining available-byte slope, converted to days. Linear regression uses the last 6 hours sampled every 5 minutes, after deduplication per exporter/device/mount/filesystem type. Only negative slopes are shown: flat, growing or missing available-space trends are absent, not zero days. Red below 1 day warns of exhaustion within 24 hours. This extrapolation assumes the trend continues; shared mounts are independent, never summed.",
-      "datasource": {"type": "prometheus", "uid": "prometheus"},
-      "gridPos": {"h": 8, "w": 24, "x": 0, "y": 93},
-      "targets": [{"refId": "A", "expr": "-1 * max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}) / (deriv((max by (instance, device, mountpoint, fstype) (node_filesystem_avail_bytes{instance=~\"${exporter_instance:regex}\",fstype!~\"tmpfs|devtmpfs|proc|sysfs|cgroup.*|overlay|squashfs|nsfs|tracefs|debugfs|securityfs|pstore|configfs|fusectl|mqueue|hugetlbfs|autofs|rpc_pipefs\"}))[6h:5m]) < 0) / 86400", "legendFormat": "{{instance}} {{device}} {{mountpoint}}", "range": true}],
-      "fieldConfig": {"defaults": {"unit": "d", "min": 0, "custom": {"spanNulls": false, "thresholdsStyle": {"mode": "line+area"}}, "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}}, "overrides": []},
-      "options": {"legend": {"displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"]}, "tooltip": {"mode": "multi"}}
     }
   ]
 }

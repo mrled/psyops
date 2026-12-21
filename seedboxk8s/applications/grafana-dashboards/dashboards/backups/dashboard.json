@@ -1,8 +1,8 @@
 {
   "id": null,
   "uid": "seedbox-backups",
-  "title": "Backup orchestration",
-  "description": "Prototype using existing kube-state-metrics only. Retained objects and CronJob timestamps are not durable backup, file-freshness or restore verification telemetry.",
+  "title": "🔮 Backup orchestration",
+  "description": "Kubernetes backup orchestration prerequisites, controller stats and retained failure drill-down. Object telemetry is not durable run history or proof of recoverability.",
   "tags": [
     "seedbox",
     "backups",
@@ -13,7 +13,7 @@
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "1m",
   "time": {
     "from": "now-7d",
@@ -36,327 +36,40 @@
   "links": [],
   "panels": [
     {
-      "id": 1,
-      "title": "Scope and interpretation \u2014 read before treating this as backup health",
-      "type": "text",
+      "id": 20,
+      "title": "Prerequisites",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 9
-      },
-      "description": "Kubernetes object telemetry only; not end-to-end backup or restore verification.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data / unknown",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "mode": "markdown",
-        "content": "## Backup orchestration, not proof of recoverability\n- **Controller:** `restic-backup/restic-backup`, daily at `05:00` (no explicit CronJob time zone). **Dump:** `tortuga/bookorbit-postgres-dump`, daily at `03:00 UTC`.\n- **Last success age** uses `kube_cronjob_status_last_successful_time`; missing or zero timestamps stay **No data / unknown**, never healthy zero. A missing metric can mean no recorded success, an unsupported metric, or a scrape problem. Last scheduled age proves scheduling only. Age thresholds (26h warning / 48h critical) are prototype daily-cadence heuristics, not alerts.\n- **Controller success is not proof that every volume is protected.** Only opted-in PVCs are selected. Skipped/unselected volumes, snapshot contents, repository availability and restore viability are not verified here. Per-PVC child Jobs are deleted immediately after processing, including failures; there are **no durable per-PVC metrics** here. Inspect controller logs and perform restore tests.\n- **Dump CronJob success is not dump-file freshness.** This dashboard does not inspect `/dumps/bookorbit.dump`, its timestamp, contents or restorability. Dump Job success also does not prove restic subsequently captured that file.\n- **Prometheus retention is 30 days**, distinct from restic snapshot retention. The default view is 7 days. Retained-object gauges are **not historical failure/event counters**: never sum samples or use `increase()` to count runs. Deleted Jobs disappear; scrapes can miss short-lived Jobs entirely.\n- Controller history limits retain at most **3 successful / 3 failed Jobs**. Dump history limits are **0 / 0**, plus a **60-second TTL**; dump Job panels can be empty after successful or failed runs. Gaps are unknown, not proof of health. Historical plots show only what was scraped while objects existed.\n- Job panels require a controlling CronJob owner matching the exact namespace/name pairs above. Manual Jobs without that owner and per-PVC child Jobs are excluded. Replica/scrape labels are deduplicated with `max` before joining on `(namespace, job_name)`. This prototype assumes a single-cluster datasource.\n- Failure means the Job's terminal **Failed condition**, not pod retry counts. A retained failure may be an old run; a newer success does not remove it. **No data / unknown is not zero failures.** No missing-series zero fill is used, including when kube-state-metrics does not emit a Failed condition for healthy Jobs.\n"
+        "h": 1
       }
     },
     {
-      "id": 2,
-      "title": "Controller \u2014 last success age",
-      "type": "stat",
+      "id": 21,
+      "title": "Before the backup",
+      "type": "text",
+      "options": {
+        "mode": "markdown",
+        "content": "**BookOrbit dump:** daily 03:00 UTC; controller: daily 05:00 (no explicit time zone). Dump success does not verify dump contents or that restic captured them. A Bound dump PVC is necessary, not proof of usable data. Ages: warning 26h / critical 48h; missing data is unknown."
+      },
       "gridPos": {
         "x": 0,
-        "y": 9,
-        "w": 6,
-        "h": 4
-      },
-      "description": "Age of CronJob status timestamp. Missing/zero timestamps stay unknown. Scheduling is not completion; success is not integrity or per-volume protection. Warning at 26h, critical at 48h.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "No data / unknown",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 93600
-              },
-              {
-                "color": "red",
-                "value": 172800
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "time() - (max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace=\"restic-backup\", cronjob=\"restic-backup\"}) > 0)",
-          "legendFormat": "{{namespace}} / {{cronjob}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 3,
-      "title": "Controller \u2014 last scheduled age",
-      "type": "stat",
-      "gridPos": {
-        "x": 6,
-        "y": 9,
-        "w": 6,
-        "h": 4
-      },
-      "description": "Age of CronJob status timestamp. Missing/zero timestamps stay unknown. Scheduling is not completion; success is not integrity or per-volume protection. Warning at 26h, critical at 48h.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "s",
-          "noValue": "No data / unknown",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 93600
-              },
-              {
-                "color": "red",
-                "value": 172800
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "time() - (max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{namespace=\"restic-backup\", cronjob=\"restic-backup\"}) > 0)",
-          "legendFormat": "{{namespace}} / {{cronjob}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 4,
-      "title": "Controller \u2014 active Jobs",
-      "type": "stat",
-      "gridPos": {
-        "x": 12,
-        "y": 9,
-        "w": 6,
-        "h": 4
-      },
-      "description": "Current active Job references on the CronJob, not per-PVC children. Missing data is unknown, not idle.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data / unknown",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "max by (namespace, cronjob) (kube_cronjob_status_active{namespace=\"restic-backup\", cronjob=\"restic-backup\"})",
-          "legendFormat": "{{namespace}} / {{cronjob}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
-    },
-    {
-      "id": 5,
-      "title": "Controller \u2014 suspended",
-      "type": "stat",
-      "gridPos": {
-        "x": 18,
-        "y": 9,
-        "w": 6,
-        "h": 4
-      },
-      "description": "1 prevents new scheduled runs; 0 permits scheduling but does not prove it works. Existing Jobs may continue.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "short",
-          "noValue": "No data / unknown",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Not suspended",
-                  "color": "green"
-                },
-                "1": {
-                  "text": "Suspended",
-                  "color": "yellow"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "colorMode": "value",
-        "graphMode": "none",
-        "justifyMode": "auto"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "editorMode": "code",
-          "expr": "max by (namespace, cronjob) (kube_cronjob_spec_suspend{namespace=\"restic-backup\", cronjob=\"restic-backup\"})",
-          "legendFormat": "{{namespace}} / {{cronjob}}",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ]
+        "y": 1,
+        "w": 24,
+        "h": 3
+      }
     },
     {
       "id": 6,
-      "title": "Dump \u2014 last success age",
+      "title": "Dump — last success age",
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 13,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -422,11 +135,11 @@
     },
     {
       "id": 7,
-      "title": "Dump \u2014 last scheduled age",
+      "title": "Dump — last scheduled age",
       "type": "stat",
       "gridPos": {
         "x": 6,
-        "y": 13,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -492,11 +205,11 @@
     },
     {
       "id": 8,
-      "title": "Dump \u2014 active Jobs",
+      "title": "Dump — active Jobs",
       "type": "stat",
       "gridPos": {
         "x": 12,
-        "y": 13,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -554,11 +267,11 @@
     },
     {
       "id": 9,
-      "title": "Dump \u2014 suspended",
+      "title": "Dump — suspended",
       "type": "stat",
       "gridPos": {
         "x": 18,
-        "y": 13,
+        "y": 4,
         "w": 6,
         "h": 4
       },
@@ -629,12 +342,483 @@
       ]
     },
     {
-      "id": 10,
-      "title": "Retained terminal-failed Jobs \u2014 current objects, NOT events",
+      "id": 22,
+      "title": "BookOrbit dump input PVC — Bound",
       "type": "stat",
       "gridPos": {
         "x": 0,
-        "y": 17,
+        "y": 8,
+        "w": 12,
+        "h": 4
+      },
+      "description": "Known dump input claim only. 1 = Bound, 0 = not Bound; missing series = unknown. Does not verify mount access, dump freshness or contents.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data / unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Not Bound",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Bound",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_status_phase{namespace=\"tortuga\", persistentvolumeclaim=\"bookorbit-postgres-dump-pvc\", phase=\"Bound\"})",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "title": "BookOrbit DB — ready replicas",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 4
+      },
+      "description": "Database readiness prerequisite: at least one ready replica. Missing series is unknown, not zero. Readiness does not prove pg_dump works or verify dump contents.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data / unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Not ready",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Ready",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(kube_statefulset_status_replicas_ready{namespace=\"tortuga\",statefulset=\"bookorbit-postgres\"}) > bool 0",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Other prerequisites need instrumentation",
+      "type": "text",
+      "options": {
+        "mode": "markdown",
+        "content": "Backup input PVCs must be Bound. Wasabi reachability/credentials, restic locks/repository validity/retention, RWO release and successful workload/Flux restoration need dedicated instrumentation; existing object metrics do not verify them."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "id": 24,
+      "title": "Backup job stats",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 25,
+      "title": "Controller and retained objects",
+      "type": "text",
+      "options": {
+        "mode": "markdown",
+        "content": "**Controller success is not per-PVC protection or recoverability.** Only opted-in PVCs are selected; child Jobs are deleted after processing. Controller history: 3 successful / 3 failed Jobs; dump history: 0 / 0 with 60s TTL. Empty panels are unknown, not healthy zero; short-lived Jobs may never be scraped."
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "id": 2,
+      "title": "Controller — last success age",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Age of CronJob status timestamp. Missing/zero timestamps stay unknown. Scheduling is not completion; success is not integrity or per-volume protection. Warning at 26h, critical at 48h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No data / unknown",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 93600
+              },
+              {
+                "color": "red",
+                "value": 172800
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "time() - (max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{namespace=\"restic-backup\", cronjob=\"restic-backup\"}) > 0)",
+          "legendFormat": "{{namespace}} / {{cronjob}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Controller — last scheduled age",
+      "type": "stat",
+      "gridPos": {
+        "x": 6,
+        "y": 19,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Age of CronJob status timestamp. Missing/zero timestamps stay unknown. Scheduling is not completion; success is not integrity or per-volume protection. Warning at 26h, critical at 48h.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "noValue": "No data / unknown",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 93600
+              },
+              {
+                "color": "red",
+                "value": 172800
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "time() - (max by (namespace, cronjob) (kube_cronjob_status_last_schedule_time{namespace=\"restic-backup\", cronjob=\"restic-backup\"}) > 0)",
+          "legendFormat": "{{namespace}} / {{cronjob}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Controller — active Jobs",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Current active Job references on the CronJob, not per-PVC children. Missing data is unknown, not idle.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data / unknown",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, cronjob) (kube_cronjob_status_active{namespace=\"restic-backup\", cronjob=\"restic-backup\"})",
+          "legendFormat": "{{namespace}} / {{cronjob}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Controller — suspended",
+      "type": "stat",
+      "gridPos": {
+        "x": 18,
+        "y": 19,
+        "w": 6,
+        "h": 4
+      },
+      "description": "1 prevents new scheduled runs; 0 permits scheduling but does not prove it works. Existing Jobs may continue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "noValue": "No data / unknown",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Not suspended",
+                  "color": "green"
+                },
+                "1": {
+                  "text": "Suspended",
+                  "color": "yellow"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value_and_name",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (namespace, cronjob) (kube_cronjob_spec_suspend{namespace=\"restic-backup\", cronjob=\"restic-backup\"})",
+          "legendFormat": "{{namespace}} / {{cronjob}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Retained failed Jobs — current inventory",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 23,
         "w": 12,
         "h": 4
       },
@@ -696,11 +880,11 @@
     },
     {
       "id": 11,
-      "title": "Retained owned Jobs \u2014 current inventory",
+      "title": "Retained owned Jobs — current inventory",
       "type": "stat",
       "gridPos": {
         "x": 12,
-        "y": 17,
+        "y": 23,
         "w": 12,
         "h": 4
       },
@@ -758,15 +942,15 @@
     },
     {
       "id": 12,
-      "title": "Retained failed-object count over time \u2014 NOT cumulative",
+      "title": "Retained failed Jobs (inventory, not events)",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 21,
+        "y": 27,
         "w": 24,
         "h": 7
       },
-      "description": "Historical retained failed-object gauges. Falling counts usually mean deletion, not recovery. Not events or failures in the selected range. Missing condition series remain gaps; dump failures can be missed between scrapes.",
+      "description": "Gauge: number of currently retained terminal-Failed Job objects at each scrape. An older failure persists after newer successes; deletion reduces the count. NOT new failures per interval, cumulative failures, or run history. Do not sum samples or use increase(). Missing series remain unknown.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -823,13 +1007,13 @@
     },
     {
       "id": 13,
-      "title": "Successful retained Job duration \u2014 observed gauges",
+      "title": "Successful retained Job duration — observed gauges",
       "type": "timeseries",
       "gridPos": {
         "x": 0,
-        "y": 28,
-        "w": 12,
-        "h": 8
+        "y": 34,
+        "w": 24,
+        "h": 7
       },
       "description": "Completion minus start for Jobs with positive completion timestamps and succeeded pods, joined to the controlling CronJob. A finished Job repeats the same duration while retained; lines are not new run events or a distribution. Deleted or missed Jobs produce gaps.",
       "datasource": {
@@ -887,57 +1071,64 @@
       ]
     },
     {
-      "id": 14,
-      "title": "Successful retained Jobs \u2014 current duration table",
-      "type": "table",
+      "id": 26,
+      "title": "Failure investigation",
+      "type": "row",
+      "collapsed": false,
+      "panels": [],
       "gridPos": {
-        "x": 12,
-        "y": 28,
-        "w": 12,
-        "h": 8
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 1
+      }
+    },
+    {
+      "id": 27,
+      "title": "Retained failures only",
+      "type": "text",
+      "options": {
+        "mode": "markdown",
+        "content": "The gauge counts **Failed Job objects currently retained at each scrape**: newer successes do not clear older failures; deletion lowers it. It is **not new failures per interval**. Tables use the terminal Failed condition, exact CronJob ownership and current inventory. Pod logs: Job start −60s → pod completion +60s, or query time if completion is absent. The Job table also searches indexed logs after pod deletion using a Job pod-name prefix, not an exact pod identity. Its end is the latest current pod completion +60s, or query time (not the selected dashboard range end) if unavailable. Missing Job start can make row log links unavailable. OpenSearch requires default `k8s-logs-*` in the correct tenant."
       },
-      "description": "Instant view of successful Jobs still present now. Duration is completion minus start, not age. Dump Jobs are usually absent because they are deleted quickly. This is an object table, not durable execution history.",
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 24,
+        "h": 4
+      }
+    },
+    {
+      "id": 28,
+      "title": "Failed Job pods — exact pod logs",
+      "type": "table",
+      "description": "Failed-phase pods owned by retained terminal-Failed CronJob Jobs only. All queries share namespace, CronJob, Job and pod labels before merging. Log bounds are milliseconds: Job start minus 60 seconds; pod completion plus 60 seconds, falling back to query time (not dashboard end) when absent. Hidden helper fields remain available to links. Missing Job start makes the log link unavailable. Deleted pods cannot appear; see Job inventory below. OpenSearch default data view must be k8s-logs-* in the current tenant; live mappings are unverified.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
       },
       "fieldConfig": {
         "defaults": {
-          "unit": "s",
-          "noValue": "No data / unknown",
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "blue",
-                "value": null
-              }
-            ]
+          "unit": "short",
+          "noValue": "Unknown",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
           }
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "Namespace"
+              "options": "Time"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "string"
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "CronJob"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "string"
+                "id": "custom.hidden",
+                "value": true
               }
             ]
           },
@@ -948,8 +1139,69 @@
             },
             "properties": [
               {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Headlamp — Job",
+                    "url": "https://headlamp.subliminal.link/c/main/jobs/${__data.fields[\"Namespace\"]:percentencode}/${__data.fields[\"Job\"]:percentencode}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pod"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Headlamp — Pod",
+                    "url": "https://headlamp.subliminal.link/c/main/pods/${__data.fields[\"Namespace\"]:percentencode}/${__data.fields[\"Pod\"]:percentencode}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OpenSearch — run logs",
+                    "url": "https://opensearch.subliminal.link/app/discover#/?_g=%28time%3A%28from%3A%27${__data.fields[\"Log start\"].numeric:date:iso}%27%2Cto%3A%27${__data.fields[\"Log end\"].numeric:date:iso}%27%29%29&_a=%28query%3A%28language%3Alucene%2Cquery%3A%27kubernetes.namespace_name%3A%22${__data.fields[\"Namespace\"]:percentencode}%22%20AND%20kubernetes.pod_name%3A%22${__data.fields[\"Pod\"]:percentencode}%22%27%29%29",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Log start"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
                 "id": "unit",
-                "value": "string"
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Log end"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
               }
             ]
           }
@@ -958,35 +1210,10 @@
       "options": {
         "showHeader": true,
         "cellHeight": "sm",
-        "sortBy": [
-          {
-            "displayName": "Duration",
-            "desc": true
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true
-            },
-            "indexByName": {
-              "namespace": 0,
-              "owner_name": 1,
-              "job_name": 2,
-              "Value": 3
-            },
-            "renameByName": {
-              "namespace": "Namespace",
-              "owner_name": "CronJob",
-              "job_name": "Job",
-              "Value": "Duration"
-            }
-          }
+        "footer": {
+          "show": false
         }
-      ],
+      },
       "targets": [
         {
           "refId": "A",
@@ -995,25 +1222,78 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "(((max by (namespace, job_name) (kube_job_status_completion_time{namespace=~\"restic-backup|tortuga\"}) > 0) - on (namespace, job_name) (max by (namespace, job_name) (kube_job_status_start_time{namespace=~\"restic-backup|tortuga\"}) > 0)) and on (namespace, job_name) (max by (namespace, job_name) (kube_job_status_succeeded{namespace=~\"restic-backup|tortuga\"}) > 0)) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))",
-          "legendFormat": "__auto",
+          "expr": "((max by (namespace, pod, job_name) (label_replace(kube_pod_owner{namespace=~\"restic-backup|tortuga\", owner_kind=\"Job\", owner_is_controller=\"true\"}, \"job_name\", \"$1\", \"owner_name\", \"(.+)\"))) * on (namespace, job_name) group_left (owner_name) ((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"})))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"restic-backup|tortuga\", phase=\"Failed\"}) == 1)",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(((((max by (namespace, pod, job_name) (label_replace(kube_pod_owner{namespace=~\"restic-backup|tortuga\", owner_kind=\"Job\", owner_is_controller=\"true\"}, \"job_name\", \"$1\", \"owner_name\", \"(.+)\"))) * on (namespace, job_name) group_left (owner_name) ((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"})))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"restic-backup|tortuga\", phase=\"Failed\"}) == 1)) * on (namespace, job_name) group_left () (max by (namespace, job_name) (kube_job_status_start_time{namespace=~\"restic-backup|tortuga\"}) > 0)) - 60) * 1000",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((((((max by (namespace, pod, job_name) (label_replace(kube_pod_owner{namespace=~\"restic-backup|tortuga\", owner_kind=\"Job\", owner_is_controller=\"true\"}, \"job_name\", \"$1\", \"owner_name\", \"(.+)\"))) * on (namespace, job_name) group_left (owner_name) ((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"})))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"restic-backup|tortuga\", phase=\"Failed\"}) == 1)) * on (namespace, pod) group_left () (max by (namespace, pod) (kube_pod_completion_time{namespace=~\"restic-backup|tortuga\"}) > 0)) + 60) or ((((max by (namespace, pod, job_name) (label_replace(kube_pod_owner{namespace=~\"restic-backup|tortuga\", owner_kind=\"Job\", owner_is_controller=\"true\"}, \"job_name\", \"$1\", \"owner_name\", \"(.+)\"))) * on (namespace, job_name) group_left (owner_name) ((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"})))) and on (namespace, pod) (max by (namespace, pod) (kube_pod_status_phase{namespace=~\"restic-backup|tortuga\", phase=\"Failed\"}) == 1)) * time())) * 1000",
           "instant": true,
           "range": false,
           "format": "table"
         }
-      ]
-    },
-    {
-      "id": 15,
-      "title": "Retained Job terminal-failure condition \u2014 NOT execution history",
-      "type": "state-timeline",
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "namespace": "Namespace",
+              "owner_name": "CronJob",
+              "job_name": "Job",
+              "pod": "Pod",
+              "Value #A": "Failed",
+              "Value": "Failed",
+              "Value #B": "Log start",
+              "Value #C": "Log end"
+            },
+            "indexByName": {
+              "namespace": 0,
+              "owner_name": 1,
+              "job_name": 2,
+              "pod": 3,
+              "Value #A": 4,
+              "Value #B": 5,
+              "Value #C": 6
+            }
+          }
+        }
+      ],
       "gridPos": {
         "x": 0,
-        "y": 36,
+        "y": 46,
         "w": 24,
-        "h": 8
-      },
-      "description": "Per-Job terminal Failed condition gauge after owner join. 1 means terminal failure; 0 only means Failed is not true when emitted, NOT success. Missing samples stay gaps. Deleted and short-lived Jobs may never appear; no synthetic healthy baseline.",
+        "h": 9
+      }
+    },
+    {
+      "id": 29,
+      "title": "Retained failed Jobs — includes Jobs without pods",
+      "type": "table",
+      "description": "Fallback current inventory of terminal-Failed Jobs controlled by the two tracked CronJobs, even when their pods are gone; indexed logs can persist. Headlamp uses the exact namespace and Job. OpenSearch uses exact namespace plus the Lucene pod-name prefix JOB-* (these tracked CronJob Job names are under 63 characters); this is not an exact pod identity. Hidden millisecond bounds: Job start minus 60s; latest completion among current pods owned by that Job plus 60s, otherwise query time, not the selected dashboard range end. Missing Job start can make row log links unavailable. Deleted Jobs and child per-PVC Jobs are not represented. OpenSearch requires default k8s-logs-* in the current tenant; live mappings are unverified.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1021,51 +1301,90 @@
       "fieldConfig": {
         "defaults": {
           "unit": "short",
-          "noValue": "No data / unknown",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "Failed condition not true",
-                  "color": "blue"
-                },
-                "1": {
-                  "text": "Terminal failure",
-                  "color": "red"
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+          "noValue": "Unknown",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Time"
+            },
+            "properties": [
               {
-                "color": "blue",
-                "value": null
+                "id": "custom.hidden",
+                "value": true
               }
             ]
           },
-          "custom": {
-            "lineWidth": 0,
-            "fillOpacity": 80,
-            "spanNulls": false
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Job"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Headlamp — Job",
+                    "url": "https://headlamp.subliminal.link/c/main/jobs/${__data.fields[\"Namespace\"]:percentencode}/${__data.fields[\"Job\"]:percentencode}",
+                    "targetBlank": true
+                  },
+                  {
+                    "title": "OpenSearch — Job pod-prefix logs (not exact pod)",
+                    "url": "https://opensearch.subliminal.link/app/discover#/?_g=%28time%3A%28from%3A%27${__data.fields[\"Log start\"].numeric:date:iso}%27%2Cto%3A%27${__data.fields[\"Log end\"].numeric:date:iso}%27%29%29&_a=%28query%3A%28language%3Alucene%2Cquery%3A%27kubernetes.namespace_name%3A%22${__data.fields[\"Namespace\"]:percentencode}%22%20AND%20kubernetes.pod_name%3A${__data.fields[\"Job\"]:percentencode}-*%27%29%29",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Log start"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Log end"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              },
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
           }
-        },
-        "overrides": []
+        ]
       },
       "options": {
-        "mergeValues": true,
-        "showValue": "auto",
-        "alignValue": "left",
-        "rowHeight": 0.8,
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        },
-        "tooltip": {
-          "mode": "single",
-          "sort": "none"
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
         }
       },
       "targets": [
@@ -1076,13 +1395,71 @@
             "uid": "prometheus"
           },
           "editorMode": "code",
-          "expr": "max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))",
-          "legendFormat": "{{namespace}} / {{owner_name}} / {{job_name}}",
-          "instant": false,
-          "range": true,
-          "format": "time_series"
+          "expr": "(max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "(((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))) * on (namespace, job_name) group_left () (max by (namespace, job_name) (kube_job_status_start_time{namespace=~\"restic-backup|tortuga\"}) > 0) - 60) * 1000",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "((((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))) * on (namespace, job_name) group_left () (max by (namespace, job_name) ((max by (namespace, pod) (kube_pod_completion_time{namespace=~\"restic-backup|tortuga\"}) > 0) * on (namespace, pod) group_left (job_name) (max by (namespace, pod, job_name) (label_replace(kube_pod_owner{namespace=~\"restic-backup|tortuga\", owner_kind=\"Job\", owner_is_controller=\"true\"}, \"job_name\", \"$1\", \"owner_name\", \"(.+)\"))))) + 60) or (((max by (namespace, job_name) (kube_job_failed{namespace=~\"restic-backup|tortuga\", condition=\"true\"}) == 1) * on (namespace, job_name) group_left (owner_name) (max by (namespace, job_name, owner_name) (kube_job_owner{namespace=\"restic-backup\", owner_kind=\"CronJob\", owner_name=\"restic-backup\", owner_is_controller=\"true\"} or kube_job_owner{namespace=\"tortuga\", owner_kind=\"CronJob\", owner_name=\"bookorbit-postgres-dump\", owner_is_controller=\"true\"}))) * time())) * 1000",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
-      ]
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "namespace": "Namespace",
+              "owner_name": "CronJob",
+              "job_name": "Job",
+              "pod": "Pod",
+              "Value #A": "Failed",
+              "Value": "Failed",
+              "Value #B": "Log start",
+              "Value #C": "Log end"
+            },
+            "indexByName": {
+              "namespace": 0,
+              "owner_name": 1,
+              "job_name": 2,
+              "Value #A": 3,
+              "Value #B": 4,
+              "Value #C": 5
+            }
+          }
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 55,
+        "w": 24,
+        "h": 8
+      }
     }
   ]
 }

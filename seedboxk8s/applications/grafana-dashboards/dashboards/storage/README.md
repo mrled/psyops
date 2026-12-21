@@ -1,10 +1,13 @@
-# Storage
+# 🔮 Storage
 
-Shows filesystem capacity/runway, disk I/O, and Kubernetes volume allocation/usage
-using node-exporter, kube-state-metrics, and kubelet volume statistics.
+Shows `seedbox/media` and Topo PVCs on `seedbox` (slow mirror)
+and `cl_tagasaw` (fast single); boot VG `tagasaw-vg` is excluded.
 
-- CSI volume-usage reporting must be supported; missing data is not zero usage.
-- Full per-node LVM physical-volume/VG/LV inventory needs additional telemetry;
-  verify TopoLVM coverage first. Mirrored logical capacity differs from raw usage.
-- Exporter instances are not Kubernetes node names; PVC consumers do not establish
-  storage ownership. Do not sum shared NFS capacity across nodes.
+- LV I/O needs node-exporter diskstats and populated host udev data for
+  `node_disk_device_mapper_info`; root LV layers avoid counting mirror legs twice.
+  Topo LVs are matched to PV CSI handles, not guessed from `dm-N` names.
+- PVC usage requires CSI/kubelet volume stats. Missing telemetry is unknown,
+  not zero; live Prometheus series remain unverified.
+- VG capacity/free/health still need verified TopoLVM metrics or an LVM collector.
+  Filesystem usage, PVC requests, and raw mirrored allocation are different views;
+  media and slow PVCs share a VG, so do not add their capacity totals.

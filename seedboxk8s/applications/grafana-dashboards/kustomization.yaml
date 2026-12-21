@@ -8,9 +8,6 @@ configMapGenerator:
   - name: grafana-seedbox-storage
     files:
       - storage.json=dashboards/storage/dashboard.json
-  - name: grafana-seedbox-updates
-    files:
-      - updates.json=dashboards/updates/dashboard.json
 generatorOptions:
   # The sidecar watches updates; stable names avoid delete/create churn.
   disableNameSuffixHash: true
