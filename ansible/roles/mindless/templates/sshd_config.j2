@@ -19,5 +19,12 @@ AuthorizedKeysCommand /usr/bin/cat /etc/mindless/config/authorized_keys
 AuthorizedKeysCommandUser nobody
 StrictModes yes
 
-DisableForwarding yes
+# Allow X11 without enabling other SSH forwarding mechanisms.
+X11Forwarding yes
+X11UseLocalhost yes
+XAuthLocation /usr/bin/xauth
+AllowAgentForwarding no
+AllowTcpForwarding no
+AllowStreamLocalForwarding no
+PermitTunnel no
 Subsystem sftp internal-sftp
