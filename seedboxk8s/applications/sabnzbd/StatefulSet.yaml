@@ -75,7 +75,7 @@ spec:
 
       containers:
         # https://github.com/linuxserver/docker-sabnzbd/releases
-        - image: ghcr.io/linuxserver/sabnzbd:5.2.0-ls288
+        - image: ghcr.io/linuxserver/sabnzbd:5.2.0-ls289
           name: sabnzbd
           ports:
             - containerPort: 8080
