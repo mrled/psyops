@@ -6,6 +6,9 @@ workstation_fedora_enable_deskflow: false
 workstation_fedora_enable_google_chrome: false
 workstation_fedora_enable_syncthing: false
 workstation_fedora_enable_yubikey: false
+# Graphical SSH agent support uses pinentry-qt; override independently if needed.
+workstation_fedora_enable_yubikey_agent: "{{ workstation_fedora_enable_yubikey }}"
+workstation_fedora_yubikey_agent_version: v0.2.0
 
 # Set a size (e.g. 16G) to configure swap; unset leaves swap unmanaged.
 # Requires a Btrfs root filesystem. Existing swapfiles are never resized.

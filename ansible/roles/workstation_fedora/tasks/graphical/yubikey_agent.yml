@@ -1,0 +1,73 @@
+---
+# https://github.com/FiloSottile/yubikey-agent/blob/v0.2.0/systemd.md
+# Enrollment is deliberately manual: run yubikey-agent -setup as the user.
+- name: Install YubiKey agent build and runtime dependencies
+  ansible.builtin.dnf:
+    name:
+      - golang-bin
+      - gcc
+      - pkgconf-pkg-config
+      - pcsc-lite-devel
+      - pcsc-lite
+      - pcsc-lite-ccid
+      - pinentry-qt
+    state: present
+
+- name: Create versioned YubiKey agent binary directory
+  ansible.builtin.file:
+    path: "/usr/local/lib/yubikey-agent/{{ workstation_fedora_yubikey_agent_version }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Build pinned YubiKey agent
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/go
+      - install
+      - "filippo.io/yubikey-agent@{{ workstation_fedora_yubikey_agent_version }}"
+    creates: "/usr/local/lib/yubikey-agent/{{ workstation_fedora_yubikey_agent_version }}/yubikey-agent"
+  environment:
+    CGO_ENABLED: "1"
+    GOTOOLCHAIN: auto
+    GOBIN: "/usr/local/lib/yubikey-agent/{{ workstation_fedora_yubikey_agent_version }}"
+
+- name: Ensure local binary directory exists
+  ansible.builtin.file:
+    path: /usr/local/bin
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Select installed YubiKey agent version
+  when: not ansible_check_mode
+  ansible.builtin.file:
+    src: "/usr/local/lib/yubikey-agent/{{ workstation_fedora_yubikey_agent_version }}/yubikey-agent"
+    dest: /usr/local/bin/yubikey-agent
+    state: link
+  register: workstation_fedora_yubikey_agent_binary
+
+- name: Install YubiKey agent systemd user unit
+  ansible.builtin.copy:
+    src: yubikey-agent.service
+    dest: /etc/systemd/user/yubikey-agent.service
+    owner: root
+    group: root
+    mode: "0644"
+  register: workstation_fedora_yubikey_agent_unit
+
+- name: Enable and start PC/SC socket
+  ansible.builtin.systemd_service:
+    name: pcscd.socket
+    enabled: true
+    state: started
+
+- name: Configure YubiKey agent for workstation users
+  when: not ansible_check_mode
+  ansible.builtin.include_tasks: yubikey_agent_user.yml
+  loop: "{{ interactive_user_list }}"
+  loop_control:
+    loop_var: yubikey_agent_user
+    label: "{{ yubikey_agent_user.name }}"

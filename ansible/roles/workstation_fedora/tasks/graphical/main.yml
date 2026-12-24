@@ -3,6 +3,10 @@
   when: workstation_fedora_enable_yubikey | bool
   ansible.builtin.include_tasks: yubikey.yml
 
+- name: Configure YubiKey SSH agent
+  when: workstation_fedora_enable_yubikey_agent | bool
+  ansible.builtin.include_tasks: yubikey_agent.yml
+
 - name: Install renCal
   ansible.builtin.include_tasks: rencal.yml
 

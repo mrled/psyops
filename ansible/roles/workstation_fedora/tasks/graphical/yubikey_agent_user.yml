@@ -1,0 +1,73 @@
+---
+- name: Look up YubiKey agent user
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ yubikey_agent_user.name }}"
+
+- name: Create YubiKey agent environment directories
+  ansible.builtin.file:
+    path: "{{ getent_passwd[yubikey_agent_user.name][4] }}/{{ item }}"
+    state: directory
+    owner: "{{ yubikey_agent_user.name }}"
+    group: "{{ getent_passwd[yubikey_agent_user.name][2] }}"
+    mode: "0700"
+  loop:
+    - .config
+    - .config/environment.d
+    - .profile.d
+
+# environment.d covers desktop applications after the next login.
+- name: Configure desktop SSH agent socket
+  ansible.builtin.copy:
+    dest: "{{ getent_passwd[yubikey_agent_user.name][4] }}/.config/environment.d/90-yubikey-agent.conf"
+    content: |
+      SSH_AUTH_SOCK=${XDG_RUNTIME_DIR}/yubikey-agent/yubikey-agent.sock
+    owner: "{{ yubikey_agent_user.name }}"
+    group: "{{ getent_passwd[yubikey_agent_user.name][2] }}"
+    mode: "0600"
+
+# DHD sources .profile.d after its shared-agent socket selection.
+# Leave forwarded agents alone when logging in over SSH.
+- name: Configure shell SSH agent socket
+  ansible.builtin.copy:
+    dest: "{{ getent_passwd[yubikey_agent_user.name][4] }}/.profile.d/yubikey-agent.sh"
+    content: |
+      if test -z "${SSH_CONNECTION:-}" && test -n "${XDG_RUNTIME_DIR:-}"; then
+          export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/yubikey-agent/yubikey-agent.sock"
+      fi
+    owner: "{{ yubikey_agent_user.name }}"
+    group: "{{ getent_passwd[yubikey_agent_user.name][2] }}"
+    mode: "0600"
+
+- name: Start YubiKey agent user systemd manager
+  ansible.builtin.systemd_service:
+    name: "user@{{ getent_passwd[yubikey_agent_user.name][1] }}.service"
+    state: started
+
+- name: Check whether the user has an active graphical session
+  become: true
+  become_user: "{{ yubikey_agent_user.name }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ getent_passwd[yubikey_agent_user.name][1] }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[yubikey_agent_user.name][1] }}/bus"
+  ansible.builtin.systemd_service:
+    scope: user
+    name: graphical-session.target
+  register: workstation_fedora_yubikey_agent_session
+
+# Do not start before the desktop imports its display environment for pinentry.
+- name: Enable YubiKey agent user service and start in active desktops
+  become: true
+  become_user: "{{ yubikey_agent_user.name }}"
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ getent_passwd[yubikey_agent_user.name][1] }}"
+    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/{{ getent_passwd[yubikey_agent_user.name][1] }}/bus"
+  ansible.builtin.systemd_service:
+    scope: user
+    name: yubikey-agent.service
+    enabled: true
+    daemon_reload: true
+    state: >-
+      {{ ('restarted' if workstation_fedora_yubikey_agent_binary.changed
+          or workstation_fedora_yubikey_agent_unit.changed else 'started')
+         if workstation_fedora_yubikey_agent_session.status.ActiveState == 'active' else omit }}
