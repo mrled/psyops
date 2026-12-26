@@ -15,6 +15,35 @@ QUADLET = Path("/usr/libexec/podman/quadlet")
 
 
 class MindlessTests(unittest.TestCase):
+    def test_forwarding_policy(self):
+        values = yaml.safe_load((ROLE / "defaults/main.yml").read_text())
+        template = jinja2.Environment(undefined=jinja2.StrictUndefined).from_string(
+            (ROLE / "templates/sshd_config.j2").read_text()
+        )
+        config = dict(
+            line.split(None, 1)
+            for line in template.render(**values).splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        )
+        self.assertNotEqual(config.get("DisableForwarding", "no"), "yes")
+        for directive, expected in {
+            "X11Forwarding": "yes",
+            "X11UseLocalhost": "yes",
+            "XAuthLocation": "/usr/bin/xauth",
+            "AllowAgentForwarding": "no",
+            "AllowTcpForwarding": "local",
+            "PermitListen": "none",
+            "GatewayPorts": "no",
+            "AllowStreamLocalForwarding": "remote",
+            "PermitTunnel": "no",
+        }.items():
+            with self.subTest(directive=directive):
+                self.assertEqual(config[directive], expected)
+        containerfile = (ROLE / "templates/Containerfile.j2").read_text()
+        for package in ("xorg-x11-xauth", "waypipe"):
+            with self.subTest(package=package):
+                self.assertIn(f"        {package} \\", containerfile)
+
     def test_secret_rotation(self):
         tasks = yaml.safe_load((ROLE / "tasks/main.yml").read_text())
         build = next(task for task in tasks if task["name"] == "Build rootless container image")
@@ -74,6 +103,7 @@ class MindlessTests(unittest.TestCase):
                     check=True, capture_output=True, text=True,
                 )
                 unit = (output / "mindless.service").read_text()
+                self.assertIn("mindless-workspace:/workspace:U,Z", unit)
                 self.assertIn(
                     "/etc/mindless/config/machine-id:/etc/machine-id:ro", unit,
                 )

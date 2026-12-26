@@ -89,6 +89,7 @@
       - vlc-plugin-ffmpeg
       - vlc-plugin-samba
       - vlc-plugins-freeworld
+      - waypipe
     state: present
 
 - name: Add Flathub remote

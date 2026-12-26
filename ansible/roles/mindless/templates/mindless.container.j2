@@ -13,8 +13,8 @@ Network=slirp4netns:allow_host_loopback=false
 {% for server in mindless_dns_servers %}
 DNS={{ server }}
 {% endfor %}
-# auto may choose a different mapping when the container is recreated.
-Volume=mindless-workspace:/workspace:U
+# Restore ownership and private SELinux labels when the container is recreated.
+Volume=mindless-workspace:/workspace:U,Z
 Volume=/etc/mindless/config:/etc/mindless/config:ro
 Volume=/etc/mindless/config/machine-id:/etc/machine-id:ro
 {% if mindless_1password_service_account_token | length > 0 %}

@@ -7,6 +7,8 @@ Multiagent programming with `herdr`, in a rootless Fedora container.
 As the host account: `podman exec -it --user mindless mindless zsh`
 (substitute your container username).
 Keep work under `/workspace/home`, the developer-owned subtree of `mindless-workspace`.
+Podman repairs volume ownership and applies private SELinux labels on container creation;
+do not mount this volume concurrently in another container with a different SELinux label.
 `/etc/mindless/config` is bind-mounted read-only inside
 and is the only image build context.
 The container's separate machine ID is stored at `/etc/mindless/config/machine-id`
@@ -85,6 +87,43 @@ and read via an `AuthorizedKeysCommand` in the sshd configuration.
 This sidesteps file permissions issues in `StrictMode true`,
 and allows Ansible to update the authorized keys directly,
 without a copy-on-startup step that would entail restarting the container.
+
+## X11 forwarding
+
+With an X server running on your client, connect with:
+
+```sh
+ssh -X mindless@nullyork-mindless.banded-goblin.ts.net
+```
+
+Launch GUI applications from that SSH session;
+SSH sets `DISPLAY` and manages the X11 authentication cookie.
+Agent and tunnel forwarding remain disabled.
+Use `-Y` only if you trust the container with full access to your X session.
+
+## Wayland forwarding
+
+The container includes `waypipe`, and SSH permits remote Unix-socket forwarding
+(the direction used by `waypipe ssh`).
+With `waypipe` installed on your client and a local Wayland session, run:
+
+```sh
+waypipe ssh mindless@nullyork-mindless.banded-goblin.ts.net firefox
+```
+
+## TCP forwarding
+
+SSH permits local TCP forwarding (`-L` and `-D`),
+for example to reach a development server listening on container loopback:
+
+```sh
+ssh -N -L 127.0.0.1:8080:127.0.0.1:8080 mindless@nullyork-mindless.banded-goblin.ts.net
+```
+
+Remote TCP listeners (`-R`) are disabled.
+`PermitListen` applies to TCP listeners, not the Unix sockets used by waypipe.
+These SSH restrictions are not a sandbox for users with shell access;
+network containment still depends on the container and host firewall.
 
 ## Tailscale
 
