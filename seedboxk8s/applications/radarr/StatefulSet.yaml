@@ -54,7 +54,7 @@ spec:
               mountPath: /import
       containers:
         # https://github.com/linuxserver/docker-radarr/releases
-        - image: ghcr.io/linuxserver/radarr:7.1.2.11103-ls332
+        - image: ghcr.io/linuxserver/radarr:7.1.2.11103-ls333
           name: radarr
           ports:
             - containerPort: 7878
