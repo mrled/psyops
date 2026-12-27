@@ -16,6 +16,10 @@
 		"tag:mindless":     ["group:mrladmin"],
 	},
 
+	"hosts": {
+		"wenaglia": "100.85.83.32",
+	},
+
 	// Define grants that govern access for users, groups, autogroups, tags,
 	// Tailscale IP addresses, and subnet ranges.
 	"grants": [
@@ -28,6 +32,9 @@
 		// {"src": ["group:example"], "dst": ["tag:example"], "ip": ["*"], "srcPosture":["posture:autoUpdateMac"]},
 
 		{"src": ["group:mrladmin"], "dst": ["*"], "ip": ["*"]},
+
+		// Kubernetes egress proxies may reach Squid on Wenaglia.
+		{"src": ["tag:k8s"], "dst": ["wenaglia"], "ip": ["tcp:3128"]},
 
 		// OpenSSH between mindless nodes only; this does not enable Tailscale SSH.
 		{"src": ["tag:mindless"], "dst": ["tag:mindless"], "ip": ["tcp:22"]},
@@ -70,6 +77,17 @@
 
 	// Test access rules every time they're saved.
 	"tests": [
+		{
+			"src":    "tag:k8s",
+			"proto":  "tcp",
+			"accept": ["wenaglia:3128"],
+			"deny":   ["wenaglia:22", "wenaglia:80", "wenaglia:443"],
+		},
+		{
+			"src":   "tag:k8s",
+			"proto": "udp",
+			"deny":  ["wenaglia:3128"],
+		},
 		{
 			"src":    "tag:mindless",
 			"proto":  "tcp",
