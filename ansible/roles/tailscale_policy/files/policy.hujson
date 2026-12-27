@@ -29,6 +29,9 @@
 
 		{"src": ["group:mrladmin"], "dst": ["*"], "ip": ["*"]},
 
+		// OpenSSH between mindless nodes only; this does not enable Tailscale SSH.
+		{"src": ["tag:mindless"], "dst": ["tag:mindless"], "ip": ["tcp:22"]},
+
 		{
 			"src": ["autogroup:member"],
 			"dst": ["autogroup:self"],
@@ -66,13 +69,26 @@
 	// },
 
 	// Test access rules every time they're saved.
-	// "tests": [
-	//  	{
-	//  		"src": "alice@example.com",
-	//  		"accept": ["tag:example"],
-	//  		"deny": ["100.101.102.103:443"],
-	//  	},
-	// ],
+	"tests": [
+		{
+			"src":    "tag:mindless",
+			"proto":  "tcp",
+			"accept": ["tag:mindless:22"],
+			"deny": [
+				"tag:mindless:23",
+				"tag:mindless:80",
+				"tag:mindless:443",
+				"tag:limited:22",
+				"tag:k8s:22",
+				"tag:k8s-operator:22",
+			],
+		},
+		{
+			"src":   "tag:mindless",
+			"proto": "udp",
+			"deny":  ["tag:mindless:22"],
+		},
+	],
 
 	"nodeAttrs": [
 		{

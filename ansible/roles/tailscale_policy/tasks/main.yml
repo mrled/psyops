@@ -15,7 +15,7 @@
       grant_type: client_credentials
       client_id: "{{ tailscale_policy_oauth_client_id }}"
       client_secret: "{{ tailscale_policy_oauth_client_secret }}"
-      scope: "policy_file:read policy_file:write"
+      scope: "policy_file devices:posture_attributes devices:core:read"
     return_content: true
     follow_redirects: none
     use_netrc: false
@@ -98,17 +98,40 @@
           - tailscale_policy_live.etag | default('') | length > 0
         fail_msg: Tailscale did not return an ETag; refusing an unprotected policy update.
 
-    - name: Replace the entire policy only if the live ETag still matches
-      ansible.builtin.uri:
-        url: "{{ tailscale_policy_url }}"
-        method: POST
-        headers:
-          Authorization: "Bearer {{ tailscale_policy_oauth_response.json.access_token }}"
-          Content-Type: application/hujson
-          If-Match: "{{ tailscale_policy_live.etag }}"
-        body: "{{ tailscale_policy_content }}"
-        body_format: raw
-        follow_redirects: none
-        use_netrc: false
-      changed_when: true
-      no_log: true
+    - name: Replace policy with protected failure reporting
+      block:
+        - name: Replace the entire policy only if the live ETag still matches
+          ansible.builtin.uri:
+            url: "{{ tailscale_policy_url }}"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ tailscale_policy_oauth_response.json.access_token }}"
+              Content-Type: application/hujson
+              If-Match: "{{ tailscale_policy_live.etag }}"
+            body: "{{ tailscale_policy_content }}"
+            body_format: raw
+            return_content: true
+            follow_redirects: none
+            use_netrc: false
+          register: tailscale_policy_update
+          changed_when: tailscale_policy_update.status | default(-1) | int == 200
+          no_log: true
+      rescue:
+        # Never print the result, request headers, or arbitrary API diagnostics:
+        # the result contains authentication data even when the request fails.
+        - name: Report policy replacement failure without exposing credentials
+          ansible.builtin.fail:
+            msg: >-
+              Tailscale policy replacement failed
+              (HTTP {{ tailscale_policy_update.status | default(-1) | int }}).
+              {% if tailscale_policy_update.status | default(-1) | int == 403 %}
+              Verify the OAuth client grants policy_file write access and its required
+              devices:posture_attributes and devices:core:read scopes.
+              Successful reading and validation do not prove write authorization.
+              {% elif tailscale_policy_update.status | default(-1) | int == 412 %}
+              The live policy changed after it was read; rerun validation and review the new diff.
+              {% else %}
+              The authenticated response is intentionally hidden; check API availability
+              and the OAuth client's permissions before retrying.
+              {% endif %}
+              No successful policy replacement was confirmed.
