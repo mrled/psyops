@@ -1,4 +1,4 @@
-# mindless
+# mindless_linux_container
 
 Multiagent programming with `herdr`, in a rootless Fedora container.
 
@@ -82,6 +82,14 @@ Keep the enclosing shell open while using the desktop.
 
 ## SSH keys
 
+Container access combines `mindless_ssh_authorized_keys`
+with `global_mindless_agent_ssh_keys` (defaulting to an empty list),
+removing duplicate keys.
+The shared agent keys are not added to the Fedora host account.
+Only public keys are supplied through these variables.
+For outbound agent-to-agent SSH, separately provision the matching private key
+for the container developer; this role does not generate or distribute private keys.
+
 The `authorized_keys` file is mounted into the container
 and read via an `AuthorizedKeysCommand` in the sshd configuration.
 This sidesteps file permissions issues in `StrictMode true`,
@@ -134,10 +142,28 @@ Enroll one time with:
 podman exec --workdir /tmp --user root mindless tailscale up --ssh=false --hostname=nullyork-mindless --advertise-tags=tag:mindless --accept-dns=false --accept-routes=false
 ```
 
+For outbound SSH, tailscaled listens for SOCKS5 connections only on
+`127.0.0.1:1055` inside the container.
+The system SSH client config uses Fedora's `nmap-ncat` to reach
+`*.{{ global_tailscale_tailnet }}` through that proxy.
+It uses the existing inventory global variable, with no role-specific tailnet default.
+Ncat's explicit `--proxy-dns remote` passes the destination hostname to tailscaled,
+so MagicDNS resolution works without changing system DNS (`--accept-dns=false`).
+Use the peer's full tailnet FQDN, not a short hostname or Tailscale IP:
+
+```sh
+ssh mindless@peer-mindless.banded-goblin.ts.net
+```
+
+Other SSH destinations are not proxied.
+This keeps userspace networking: no TUN device, host networking,
+or direct LAN/tailnet firewall access is needed.
+
 Manage Tailnet policy through [`_tailscale_policy.yml`](../../_tailscale_policy.yml);
 see the [validation and apply workflow](../../readme.markdown#tailnet-policy).
 The example below illustrates the isolation model, not a complete replacement policy:
-define `tagOwners` for that tag, allow operators **to** it, and nothing **from** it.
+define `tagOwners` for that tag, allow operators **to** it,
+and allow mindless peers to reach each other only on TCP port 22.
 (Take care to delete any existing allow-all type rule.)
 
 ```json
@@ -145,7 +171,8 @@ define `tagOwners` for that tag, allow operators **to** it, and nothing **from**
   "groups": {"group:mrladmin": ["mrled@github"]}, // or whatever the Tailscale identity for the account is
   "tagOwners": {"tag:mindless": ["group:mrladmin"]},
   "grants": [
-    {"src": ["group:mrladmin"], "dst": ["*"], "ip": ["*"]}
+    {"src": ["group:mrladmin"], "dst": ["*"], "ip": ["*"]},
+    {"src": ["tag:mindless"], "dst": ["tag:mindless"], "ip": ["tcp:22"]}
   ]
 }
 ```
@@ -155,4 +182,6 @@ define `tagOwners` for that tag, allow operators **to** it, and nothing **from**
 Host nftables restricts the host user account.
 Allow specific ports with `mindless_tcp_ports` and `mindless_udp_ports` vars;
 by default allow http, https, and public Tailscale ports.
-Access to hosts on the LAN or the Tailnet are prohibited.
+Direct access to LAN or tailnet addresses remains prohibited by the host firewall.
+Peer SSH travels through tailscaled's encrypted transport instead;
+tailnet policy permits mindless-to-mindless TCP 22, not general peer access.

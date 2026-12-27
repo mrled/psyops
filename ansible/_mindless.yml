@@ -2,7 +2,7 @@
 - name: Deploy mindless developer environment
   hosts: mindless
   roles:
-    - role: mindless
+    - role: mindless_linux_container
       tags: [mindless]
     - role: ssh_authorized_keys
       tags: [ssh_authorized_keys]

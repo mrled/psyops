@@ -33,6 +33,7 @@ RUN dnf install -y \
         make \
         neovim \
         nftables \
+        nmap-ncat \
         nodejs \
         nodejs-npm \
         openssh-server \
@@ -106,6 +107,7 @@ COPY mindless-workspace.service /etc/systemd/system/
 COPY mindless-user-workspace.conf /etc/systemd/system/user@.service.d/workspace.conf
 COPY mindless-herdr-bootstrap.service /etc/systemd/user/
 COPY tailscaled-workspace.conf /etc/systemd/system/tailscaled.service.d/workspace.conf
+COPY ssh_config_tailnet.conf /etc/ssh/ssh_config.d/20-mindless-tailnet.conf
 COPY sshd_config /etc/ssh/sshd_config
 COPY sshd-workspace.conf /etc/systemd/system/sshd.service.d/workspace.conf
 RUN mkdir -p /etc/mindless/secrets /var/lib/systemd/linger \

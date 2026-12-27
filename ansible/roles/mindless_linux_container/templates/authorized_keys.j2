@@ -1,0 +1,3 @@
+{% for key in (mindless_ssh_authorized_keys + (global_mindless_agent_ssh_keys | default([]))) | unique(case_sensitive=true) %}
+{{ key | trim }}
+{% endfor %}

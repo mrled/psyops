@@ -1,0 +1,6 @@
+# Pass tailnet FQDNs to tailscaled; system DNS is unchanged with accept-dns=false.
+Host *.{{ global_tailscale_tailnet }}
+    ProxyCommand /usr/bin/ncat --proxy-type socks5 --proxy 127.0.0.1:1055 --proxy-dns remote %h %p
+
+# Do not scope subsequent system configuration to the tailnet host pattern.
+Host *

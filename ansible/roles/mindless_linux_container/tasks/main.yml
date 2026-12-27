@@ -143,6 +143,7 @@
     - mindless-workspace.service
     - mindless-herdr-bootstrap.service
     - sshd_config
+    - ssh_config_tailnet.conf
   register: mindless_container_service_templates
 
 - name: Remove legacy container Herdr wrapper configuration
