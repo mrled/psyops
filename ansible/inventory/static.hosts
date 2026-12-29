@@ -2,7 +2,6 @@
 
 [backchannel]
 naragua
-naraguachile
 nullyork
 
 [capthook]
@@ -10,13 +9,10 @@ tagasaw
 
 [chineserooms]
 burrow
-chineseroom
-dreadnaught
 
 [emailfwd]
 apsylania
 bolgana
-dreadnaught
 tagasaw
 wenaglia
 
@@ -45,7 +41,6 @@ tagasaw
 wenaglia
 
 [workstation_fedora]
-naraguachile
 haluth
 nullyork
 
