@@ -1,3 +1,5 @@
 ---
 ansible_host: "naragua-mindless.{{ global_tailscale_tailnet }}"
 ansible_user: mindless
+ssh_authorized_keys_users:
+  mindless: "{{ global_personal_ssh_keys + global_mindless_agent_ssh_keys }}"
