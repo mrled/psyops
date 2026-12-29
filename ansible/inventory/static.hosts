@@ -52,5 +52,9 @@ nullyork
 [workstation_macos]
 naragua
 
+# Dedicated macOS agent VMs; intentionally no workstation members.
+[mindless_macos_vm]
+naragua-mindless
+
 [xmpp_server]
 apsylania

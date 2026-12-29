@@ -1,0 +1,23 @@
+---
+- name: Find guest-local Xcode archives
+  ansible.builtin.find:
+    paths: "{{ mindless_macos_vm_xcode_search_paths }}"
+    patterns: 'Xcode*.xip'
+    file_type: file
+    recurse: true
+    follow: false
+  register: mindless_macos_vm_xcode_archives
+  when: mindless_macos_vm_xcode_xip | length == 0
+
+- name: Select explicit archive or newest discovered Xcode archive
+  ansible.builtin.set_fact:
+    mindless_macos_vm_selected_xcode_xip: >-
+      {{ mindless_macos_vm_xcode_xip if mindless_macos_vm_xcode_xip | length > 0
+         else (mindless_macos_vm_xcode_archives.files | default([])
+               | sort(attribute='path') | sort(attribute='mtime', reverse=true)
+               | map(attribute='path') | first | default('')) }}
+
+- name: Report selected guest-local Xcode archive
+  ansible.builtin.debug:
+    msg: "Using Xcode archive {{ mindless_macos_vm_selected_xcode_xip }}"
+  when: mindless_macos_vm_selected_xcode_xip | length > 0

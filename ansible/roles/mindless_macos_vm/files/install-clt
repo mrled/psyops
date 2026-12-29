@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+
+# Optional paths allow offline tests; production uses Apple's CLT installation.
+marker=${1:-/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress}
+clt_python=${2:-/Library/Developer/CommandLineTools/usr/bin/python3}
+# A selected developer directory does not prove Python works. In particular,
+# /usr/bin/python3 can refuse to launch while full Xcode's license is unaccepted.
+if "$clt_python" -c 'import json, sys' >/dev/null 2>&1; then
+    exit 0
+fi
+# Refuse to remove a marker belonging to another installer.
+if test -e "$marker"; then
+    echo "CLT install marker already exists: $marker; check for an active installer." >&2
+    exit 1
+fi
+trap 'rm -f "$marker"' EXIT
+trap 'exit 1' HUP INT TERM
+: > "$marker"
+listing=$(softwareupdate --list 2>&1)
+label=$(printf '%s\n' "$listing" | awk '
+    /Label: Command Line Tools/ {
+        sub(/^.*Label: /, "")
+        latest = $0
+    }
+    END { print latest }
+')
+if test -z "$label"; then
+    echo "No Command Line Tools update found; install compatible CLT locally and retry." >&2
+    exit 1
+fi
+softwareupdate --install "$label" --verbose
+if ! "$clt_python" -c 'import json, sys' >/dev/null 2>&1; then
+    echo "CLT installation did not provide a working Python at $clt_python; repair CLT and retry." >&2
+    exit 1
+fi

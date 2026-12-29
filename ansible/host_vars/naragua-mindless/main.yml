@@ -1,0 +1,3 @@
+---
+ansible_host: "naragua-mindless.{{ global_tailscale_tailnet }}"
+ansible_user: mindless

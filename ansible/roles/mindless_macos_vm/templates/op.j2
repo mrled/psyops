@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+# No token is loaded by login shells. Only op and its descendants inherit it.
+OP_SERVICE_ACCOUNT_TOKEN=$(cat {{ (mindless_macos_vm_home + '/.config/mindless/op-service-account-token') | quote }})
+export OP_SERVICE_ACCOUNT_TOKEN
+exec {{ (mindless_macos_vm_brew_prefix + '/bin/op') | quote }} "$@"

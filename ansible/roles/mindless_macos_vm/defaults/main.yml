@@ -1,0 +1,31 @@
+---
+# Existing local account; this role grants it unrestricted passwordless sudo.
+mindless_macos_vm_user: mindless
+mindless_macos_vm_extra_ssh_keys: []
+# An explicit guest-local archive overrides discovery; no match leaves CLT-only setup.
+mindless_macos_vm_xcode_xip: ''
+mindless_macos_vm_xcode_search_paths:
+  - /Users/Shared
+  - "{{ mindless_macos_vm_home }}/Downloads"
+mindless_macos_vm_xcode_app: /Applications/Xcode.app
+mindless_macos_vm_xcode_sha256: ''
+mindless_macos_vm_1password_service_account_token: "{{ vault_1password_service_account_token_mindless_agents | default('') }}"
+mindless_macos_vm_tailscale_binary: /Applications/Tailscale.app/Contents/MacOS/Tailscale
+mindless_macos_vm_brew_formulae:
+  - ripgrep
+  - fzf
+  - fd
+  - git
+  - git-delta
+  - jq
+  - zoxide
+  - wget
+  - python
+  - uv
+  - ruff
+  - shellcheck
+  - make
+  - node
+  - tmux
+# Package name only (optionally scoped), not a version, URL, or npm option.
+mindless_macos_vm_pi_package: '@earendil-works/pi-coding-agent'

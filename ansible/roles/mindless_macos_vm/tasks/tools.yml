@@ -1,0 +1,176 @@
+---
+- name: Bootstrap Command Line Tools noninteractively if needed
+  ansible.builtin.script: install-clt
+  register: mindless_macos_vm_clt
+  changed_when: mindless_macos_vm_clt.stdout | length > 0
+
+- name: Create workload-only directories
+  ansible.builtin.file:
+    path: "{{ mindless_macos_vm_home }}/{{ item }}"
+    state: directory
+    owner: "{{ mindless_macos_vm_user }}"
+    mode: '0700'
+  loop: [.config, .config/mindless, .local, .local/bin, .local/lib, .local/lib/node_modules, .cache, .cache/mindless]
+
+- name: Inspect existing Homebrew
+  ansible.builtin.stat:
+    path: "{{ mindless_macos_vm_brew_prefix }}/bin/brew"
+  register: mindless_macos_vm_brew
+
+# Bootstrap only in a dedicated prefix, never the shared /usr/local tree.
+# The installer recursively changes repository permissions.
+- name: Require supported fresh Homebrew prefix
+  ansible.builtin.assert:
+    that: mindless_macos_vm_brew_prefix == '/opt/homebrew'
+    fail_msg: >-
+      Automatic bootstrap requires the dedicated Apple Silicon prefix /opt/homebrew.
+      Provision workload-owned Intel Homebrew separately; /usr/local is left untouched.
+  when: not mindless_macos_vm_brew.stat.exists
+
+- name: Inspect fresh Homebrew prefix and repository marker
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    follow: false
+  loop:
+    - "{{ mindless_macos_vm_brew_prefix }}"
+    - "{{ mindless_macos_vm_brew_prefix }}/.git"
+  register: mindless_macos_vm_fresh_prefix
+  when: not mindless_macos_vm_brew.stat.exists
+
+- name: Refuse linked prefixes and incomplete existing repositories
+  ansible.builtin.assert:
+    that:
+      - not (mindless_macos_vm_fresh_prefix.results[0].stat.islnk | default(false))
+      - not mindless_macos_vm_fresh_prefix.results[1].stat.exists
+    fail_msg: Repair the existing Homebrew prefix manually before bootstrapping.
+  when: not mindless_macos_vm_brew.stat.exists
+
+- name: Prepare fresh dedicated Homebrew prefix
+  become: true
+  become_user: root
+  ansible.builtin.file:
+    path: "{{ mindless_macos_vm_brew_prefix }}"
+    state: directory
+    owner: "{{ mindless_macos_vm_user }}"
+    mode: '0755'
+  when: not mindless_macos_vm_brew.stat.exists
+
+# With a writable dedicated prefix, the installer creates its own subdirectories
+# as the workload user. Its cache is also created under that user's HOME.
+- name: Download official Homebrew installer for workload user
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+    dest: "{{ mindless_macos_vm_home }}/.cache/mindless/install-homebrew"
+    owner: "{{ mindless_macos_vm_user }}"
+    mode: '0700'
+  when: not mindless_macos_vm_brew.stat.exists
+
+- name: Install Homebrew as workload account
+  ansible.builtin.command:
+    argv: [/bin/bash, "{{ mindless_macos_vm_home }}/.cache/mindless/install-homebrew"]
+    creates: "{{ mindless_macos_vm_brew_prefix }}/bin/brew"
+  become: true
+  become_user: "{{ mindless_macos_vm_user }}"
+  environment:
+    HOME: "{{ mindless_macos_vm_home }}"
+    USER: "{{ mindless_macos_vm_user }}"
+    NONINTERACTIVE: '1'
+    HOMEBREW_NO_SUDO: '1'
+  when: not mindless_macos_vm_brew.stat.exists
+
+- name: Install tools with workload ownership
+  become: true
+  become_user: "{{ mindless_macos_vm_user }}"
+  environment:
+    HOME: "{{ mindless_macos_vm_home }}"
+    PATH: "{{ mindless_macos_vm_brew_prefix }}/bin:{{ mindless_macos_vm_brew_prefix }}/sbin:/usr/bin:/bin:/usr/sbin:/sbin"
+    HOMEBREW_NO_AUTO_UPDATE: '1'
+    HOMEBREW_NO_ANALYTICS: '1'
+  when: mindless_macos_vm_brew.stat.exists or not ansible_check_mode
+  block:
+    - name: List installed Homebrew formulae
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/brew", list, --formula, '-1']
+      register: mindless_macos_vm_formulae
+      changed_when: false
+      check_mode: false
+
+    - name: Install agent tool formulae
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/brew", install, "{{ item }}"]
+      loop: "{{ mindless_macos_vm_brew_formulae }}"
+      when: item not in mindless_macos_vm_formulae.stdout_lines
+      changed_when: true
+
+    - name: Inspect 1Password CLI cask
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/brew", list, --cask, --versions, 1password-cli]
+      register: mindless_macos_vm_op_cask
+      changed_when: false
+      failed_when: mindless_macos_vm_op_cask.rc not in [0, 1]
+      check_mode: false
+
+    - name: Install 1Password CLI using Homebrew cask
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/brew", install, --cask, 1password-cli]
+      when: mindless_macos_vm_op_cask.rc != 0
+      changed_when: true
+
+    - name: Inspect user-prefix npm packages
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/npm", list, --global, --prefix, "{{ mindless_macos_vm_home }}/.local", --depth=0, --json]
+      register: mindless_macos_vm_npm
+      changed_when: false
+      failed_when: mindless_macos_vm_npm.rc not in [0, 1]
+      # npm may not exist yet during a fresh --check.
+      when: not ansible_check_mode
+
+    - name: Install pi into workload user npm prefix
+      ansible.builtin.command:
+        argv: ["{{ mindless_macos_vm_brew_prefix }}/bin/npm", install, --global, --ignore-scripts, --prefix, "{{ mindless_macos_vm_home }}/.local", "{{ mindless_macos_vm_pi_package }}"]
+      when:
+        - not ansible_check_mode
+        - mindless_macos_vm_pi_package not in ((mindless_macos_vm_npm.stdout | from_json).dependencies | default({}))
+      changed_when: true
+
+- name: Store workload service account token
+  ansible.builtin.copy:
+    content: "{{ mindless_macos_vm_1password_service_account_token }}"
+    dest: "{{ mindless_macos_vm_home }}/.config/mindless/op-service-account-token"
+    owner: "{{ mindless_macos_vm_user }}"
+    mode: '0600'
+  no_log: true
+  diff: false
+
+- name: Install on-demand op token wrapper
+  ansible.builtin.template:
+    src: op.j2
+    dest: "{{ mindless_macos_vm_home }}/.local/bin/op"
+    owner: "{{ mindless_macos_vm_user }}"
+    mode: '0700'
+
+# Migration only: shell initialization belongs to DHD, not this role.
+- name: Inspect shell files for obsolete mindless hooks
+  ansible.builtin.stat:
+    path: "{{ mindless_macos_vm_home }}/{{ item }}"
+    follow: true
+    get_checksum: false
+    get_mime: false
+    get_attributes: false
+  loop: [.zshenv, .zprofile, .profile, .bash_profile, .bashrc]
+  register: mindless_macos_vm_legacy_shell_files
+
+- name: Remove obsolete mindless shell startup hooks
+  ansible.builtin.blockinfile:
+    path: "{{ mindless_macos_vm_home }}/{{ item.item }}"
+    marker: '# {mark} ANSIBLE mindless macOS paths'
+    state: absent
+  loop: "{{ mindless_macos_vm_legacy_shell_files.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists
+
+- name: Remove obsolete mindless environment snippet
+  ansible.builtin.file:
+    path: "{{ mindless_macos_vm_home }}/.config/mindless/paths.sh"
+    state: absent

@@ -1,0 +1,37 @@
+---
+- name: Create sudoers include directory
+  ansible.builtin.file:
+    path: /private/etc/sudoers.d
+    state: directory
+    owner: root
+    group: wheel
+    mode: '0755'
+
+- name: Enable sudoers include directory
+  ansible.builtin.lineinfile:
+    path: /private/etc/sudoers
+    regexp: '^(?:@|#)includedir\s+/(?:private/)?etc/sudoers[.]d/?\s*$'
+    line: '#includedir /private/etc/sudoers.d'
+    insertafter: EOF
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Allow passwordless sudo for macOS workload account
+  ansible.builtin.copy:
+    dest: /private/etc/sudoers.d/zz-mindless-macos-vm
+    content: "{{ mindless_macos_vm_user }} ALL=(ALL) NOPASSWD: ALL\n"
+    owner: root
+    group: wheel
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s
+
+- name: Validate complete sudoers configuration
+  ansible.builtin.command: /usr/sbin/visudo -c
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Verify workload account can sudo without a password
+  become: true
+  become_user: "{{ mindless_macos_vm_user }}"
+  ansible.builtin.command: /usr/bin/sudo -n /usr/bin/true
+  changed_when: false
+  when: not ansible_check_mode

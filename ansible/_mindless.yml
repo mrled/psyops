@@ -3,7 +3,7 @@
   hosts: mindless
   roles:
     - role: mindless_linux_container
-      tags: [mindless]
+      tags: [mindless_linux_container]
     - role: ssh_authorized_keys
       tags: [ssh_authorized_keys]
       vars:
@@ -13,3 +13,27 @@
       vars:
         interactive_user_list:
           - name: "{{ mindless_host_user }}"
+- name: Configure dedicated macOS agent VMs
+  hosts: mindless_macos_vm
+  become: true
+  gather_facts: false
+  pre_tasks:
+    # Apple's /usr/bin/python3 shim needs developer tools even for setup facts.
+    - name: Bootstrap macOS developer tools before using Python
+      ansible.builtin.raw: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/roles/mindless_macos_vm/files/install-clt') }}"
+      register: mindless_macos_vm_bootstrap
+      changed_when: mindless_macos_vm_bootstrap.stdout | default('') | trim | length > 0
+      tags: [always]
+
+    - name: Gather macOS facts after developer tools bootstrap
+      ansible.builtin.setup:
+      tags: [always]
+  roles:
+    - role: mindless_macos_vm
+      tags: [mindless_macos_vm]
+    - role: interactive_user
+      tags: [interactive, interactive_user]
+      vars:
+        interactive_user_list:
+          - name: "{{ mindless_macos_vm_user }}"
+        interactive_user_run_shdetect: true

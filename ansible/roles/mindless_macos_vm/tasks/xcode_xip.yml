@@ -1,0 +1,165 @@
+---
+- name: Validate optional Xcode paths
+  ansible.builtin.assert:
+    that:
+      - mindless_macos_vm_selected_xcode_xip == '' or mindless_macos_vm_selected_xcode_xip is match('^/.*[.]xip$')
+      - mindless_macos_vm_xcode_app is match('^/Applications/[^/]+[.]app$')
+    fail_msg: Supply an absolute guest-local .xip archive and an app directly under /Applications.
+
+- name: Inspect Xcode destination without following links
+  ansible.builtin.stat:
+    path: "{{ mindless_macos_vm_xcode_app }}"
+    follow: false
+  register: mindless_macos_vm_xcode_destination
+
+- name: Inspect full Xcode build executable
+  ansible.builtin.stat:
+    path: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+  register: mindless_macos_vm_xcode_build
+
+- name: Refuse existing incomplete or linked Xcode destination
+  ansible.builtin.assert:
+    that: >-
+      not mindless_macos_vm_xcode_destination.stat.exists or
+      (not mindless_macos_vm_xcode_destination.stat.islnk and
+       mindless_macos_vm_xcode_destination.stat.isdir and
+       mindless_macos_vm_xcode_build.stat.exists and
+       mindless_macos_vm_xcode_build.stat.isreg and
+       mindless_macos_vm_xcode_build.stat.executable)
+    fail_msg: Existing Xcode destination is linked or incomplete; repair or remove it manually. No apps are overwritten.
+
+- name: Install missing Xcode from guest-local archive
+  become: true
+  become_user: root
+  when:
+    - not mindless_macos_vm_xcode_build.stat.exists
+    - not ansible_check_mode
+  block:
+    - name: Validate optional archive digest
+      ansible.builtin.assert:
+        that: mindless_macos_vm_xcode_sha256 == '' or mindless_macos_vm_xcode_sha256 is match('^[a-fA-F0-9]{64}$')
+        fail_msg: Xcode SHA256 must be empty or a 64-digit hexadecimal digest.
+
+    - name: Inspect guest-local Xcode archive
+      ansible.builtin.stat:
+        path: "{{ mindless_macos_vm_selected_xcode_xip }}"
+        get_checksum: "{{ mindless_macos_vm_xcode_sha256 | length > 0 }}"
+        checksum_algorithm: sha256
+      register: mindless_macos_vm_xcode_archive
+
+    - name: Require usable archive and optional digest
+      ansible.builtin.assert:
+        that:
+          - mindless_macos_vm_xcode_archive.stat.exists
+          - mindless_macos_vm_xcode_archive.stat.isreg | default(false)
+          - >-
+            mindless_macos_vm_xcode_sha256 == '' or
+            (mindless_macos_vm_xcode_archive.stat.checksum | default('')) ==
+            (mindless_macos_vm_xcode_sha256 | lower)
+        fail_msg: Copy the Xcode .xip onto the guest at the configured path and verify its optional SHA256.
+
+    - name: Create temporary Xcode expansion directory
+      ansible.builtin.tempfile:
+        state: directory
+        path: /Applications
+        prefix: .ansible-xcode-
+      register: mindless_macos_vm_xcode_temp
+
+    - name: Expand Xcode with Apple signature verification
+      ansible.builtin.command:
+        argv: [/usr/bin/xip, --expand, "{{ mindless_macos_vm_selected_xcode_xip }}"]
+        chdir: "{{ mindless_macos_vm_xcode_temp.path }}"
+      changed_when: true
+
+    - name: Inspect expanded full Xcode executable
+      ansible.builtin.stat:
+        path: "{{ mindless_macos_vm_xcode_temp.path }}/Xcode.app/Contents/Developer/usr/bin/xcodebuild"
+      register: mindless_macos_vm_xcode_expanded
+
+    - name: Require standard full Xcode archive layout
+      ansible.builtin.assert:
+        that:
+          - mindless_macos_vm_xcode_expanded.stat.exists
+          - mindless_macos_vm_xcode_expanded.stat.isreg | default(false)
+          - mindless_macos_vm_xcode_expanded.stat.executable | default(false)
+        fail_msg: Archive must expand to Xcode.app with a full xcodebuild executable.
+
+    - name: Move verified Xcode into place
+      ansible.builtin.command:
+        argv:
+          - /bin/mv
+          - "{{ mindless_macos_vm_xcode_temp.path }}/Xcode.app"
+          - "{{ mindless_macos_vm_xcode_app }}"
+      changed_when: true
+  always:
+    - name: Remove temporary Xcode expansion directory
+      ansible.builtin.file:
+        path: "{{ mindless_macos_vm_xcode_temp.path }}"
+        state: absent
+      when: mindless_macos_vm_xcode_temp.path is defined
+
+- name: Configure available full Xcode
+  become: true
+  become_user: root
+  when:
+    - mindless_macos_vm_xcode_build.stat.exists or not ansible_check_mode
+  block:
+    - name: Read selected developer directory
+      ansible.builtin.command:
+        argv: [/usr/bin/xcode-select, --print-path]
+      register: mindless_macos_vm_xcode_selection
+      failed_when: mindless_macos_vm_xcode_selection.rc not in [0, 2]
+      changed_when: false
+      check_mode: false
+
+    - name: Check Xcode license status
+      environment:
+        DEVELOPER_DIR: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer"
+      ansible.builtin.command:
+        argv:
+          - "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+          - -license
+          - check
+      register: mindless_macos_vm_xcode_license
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Select configured Xcode developer directory
+      ansible.builtin.command:
+        argv: [/usr/bin/xcode-select, --switch, "{{ mindless_macos_vm_xcode_app }}/Contents/Developer"]
+      when: mindless_macos_vm_xcode_selection.stdout | trim != mindless_macos_vm_xcode_app + '/Contents/Developer'
+      changed_when: true
+
+    - name: Accept Xcode license
+      environment:
+        DEVELOPER_DIR: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer"
+      ansible.builtin.command:
+        argv:
+          - "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+          - -license
+          - accept
+      when: mindless_macos_vm_xcode_license.rc != 0
+      changed_when: true
+
+    - name: Check Xcode first-launch status
+      environment:
+        DEVELOPER_DIR: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer"
+      ansible.builtin.command:
+        argv:
+          - "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+          - -checkFirstLaunchStatus
+      register: mindless_macos_vm_xcode_first_launch
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Complete Xcode first-launch setup
+      environment:
+        DEVELOPER_DIR: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer"
+      ansible.builtin.command:
+        argv:
+          - "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+          - -runFirstLaunch
+      when: mindless_macos_vm_xcode_first_launch.rc != 0
+      changed_when: true

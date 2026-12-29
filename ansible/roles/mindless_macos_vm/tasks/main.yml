@@ -1,0 +1,101 @@
+---
+- name: Check host and input requirements
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.system == 'Darwin'
+      - ansible_facts.architecture in ['arm64', 'aarch64', 'x86_64']
+      - mindless_macos_vm_user != 'root'
+      - mindless_macos_vm_user is match('^[a-zA-Z_][a-zA-Z0-9_-]*$')
+      - mindless_macos_vm_pi_package is match('^(@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$')
+      - global_personal_ssh_keys | default([]) | length > 0
+      - global_mindless_agent_ssh_keys | default([]) | length > 0
+    fail_msg: This role requires macOS, an existing non-root workload account, and public admin/agent keys.
+
+- name: Require a configured service account token
+  ansible.builtin.assert:
+    that: mindless_macos_vm_1password_service_account_token | length > 0
+    fail_msg: Set vault_1password_service_account_token_mindless_agents or the role token override.
+  no_log: true
+
+- name: Look up existing workload account
+  ansible.builtin.command:
+    argv: [/usr/bin/id, -u, "{{ mindless_macos_vm_user }}"]
+  register: mindless_macos_vm_uid
+  changed_when: false
+  check_mode: false
+
+- name: Read workload home directory
+  ansible.builtin.command:
+    argv: [/usr/bin/dscl, '.', -read, "/Users/{{ mindless_macos_vm_user }}", NFSHomeDirectory]
+  register: mindless_macos_vm_home_query
+  changed_when: false
+  check_mode: false
+
+- name: Set workload paths
+  ansible.builtin.set_fact:
+    mindless_macos_vm_home: "{{ mindless_macos_vm_home_query.stdout | regex_replace('^NFSHomeDirectory: *', '') | trim }}"
+    mindless_macos_vm_brew_prefix: "{{ '/opt/homebrew' if ansible_facts.architecture in ['arm64', 'aarch64'] else '/usr/local' }}"
+
+- name: Validate workload account paths
+  ansible.builtin.assert:
+    that:
+      - mindless_macos_vm_uid.stdout | int >= 501
+      - mindless_macos_vm_home is match('^/Users/[^/]+$')
+    fail_msg: Use an existing regular local user with a home directly under /Users.
+
+- name: Inspect Remote Login without changing it
+  ansible.builtin.command: /usr/sbin/systemsetup -getremotelogin
+  register: mindless_macos_vm_remote_login
+  changed_when: false
+  check_mode: false
+
+- name: Require existing SSH access
+  ansible.builtin.assert:
+    that: "'Remote Login: On' in mindless_macos_vm_remote_login.stdout"
+    fail_msg: Enable Remote Login locally and authorize the workload user before running this playbook.
+
+- name: Inspect existing Tailscale connection
+  ansible.builtin.command:
+    argv: ["{{ mindless_macos_vm_tailscale_binary }}", status, --json]
+  register: mindless_macos_vm_tailscale
+  changed_when: false
+  check_mode: false
+
+- name: Require authenticated tagged Tailscale connection
+  ansible.builtin.assert:
+    that:
+      - (mindless_macos_vm_tailscale.stdout | from_json).BackendState == 'Running'
+      - (mindless_macos_vm_tailscale.stdout | from_json).Self.Online | default(false)
+      - "'tag:mindless' in ((mindless_macos_vm_tailscale.stdout | from_json).Self.Tags | default([]))"
+    fail_msg: Install/start/authenticate Tailscale with tag:mindless locally. This role never changes networking.
+
+- name: Configure passwordless workload sudo
+  ansible.builtin.import_tasks: sudo.yml
+
+- name: Discover optional guest-local Xcode archive
+  ansible.builtin.import_tasks: xcode_discover.yml
+
+- name: Inspect existing full Xcode before installing tools
+  ansible.builtin.stat:
+    path: "{{ mindless_macos_vm_xcode_app }}/Contents/Developer/usr/bin/xcodebuild"
+  register: mindless_macos_vm_existing_xcode
+
+# Homebrew also refuses to run while full Xcode's license is unaccepted.
+# Native XIP installation needs only CLT, so finish Xcode setup before Homebrew.
+- name: Install or configure optional full Xcode
+  ansible.builtin.import_tasks: xcode_xip.yml
+  when: >-
+    mindless_macos_vm_selected_xcode_xip | length > 0 or
+    mindless_macos_vm_existing_xcode.stat.exists
+
+- name: Configure workload tools
+  ansible.builtin.import_tasks: tools.yml
+
+- name: Authorize keys exclusively for workload account
+  ansible.builtin.include_role:
+    name: ssh_authorized_keys
+    apply:
+      tags: [ssh_authorized_keys]
+  tags: [ssh_authorized_keys]
+  vars:
+    ssh_authorized_keys_users: "{{ {mindless_macos_vm_user: (global_personal_ssh_keys + global_mindless_agent_ssh_keys + mindless_macos_vm_extra_ssh_keys) | unique(case_sensitive=true) | list} }}"
