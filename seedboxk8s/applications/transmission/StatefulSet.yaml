@@ -54,7 +54,7 @@ spec:
               mountPath: /import
       containers:
         # https://github.com/linuxserver/docker-transmission/releases
-        - image: lscr.io/linuxserver/transmission:4.1.5-r0-ls377
+        - image: lscr.io/linuxserver/transmission:4.1.5-r0-ls378
           name: transmission
           env:
             - name: PUID
