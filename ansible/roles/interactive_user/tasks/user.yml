@@ -3,10 +3,26 @@
   ansible.builtin.getent:
     database: passwd
     key: "{{ interactive_user.name }}"
+  when: ansible_facts.system != 'Darwin'
+
+# macOS does not ship getent; use its system Python account database instead.
+- name: Look up macOS user home
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_facts.python.executable }}"
+      - -c
+      - 'import pwd, sys; print(pwd.getpwnam(sys.argv[1]).pw_dir)'
+      - "{{ interactive_user.name }}"
+  register: interactive_user_macos_home
+  changed_when: false
+  check_mode: false
+  when: ansible_facts.system == 'Darwin'
 
 - name: Set home fact
   ansible.builtin.set_fact:
-    interactive_user_home: "{{ getent_passwd[interactive_user.name][4] }}"
+    interactive_user_home: >-
+      {{ interactive_user_macos_home.stdout | trim if ansible_facts.system == 'Darwin'
+         else getent_passwd[interactive_user.name][4] }}
 
 - name: Read existing dhd origin
   become: true
@@ -51,3 +67,19 @@
     - .vimrc
     - .zshrc
   when: not interactive_user_disable_dhd
+
+- name: Refresh DHD shell detection
+  become: true
+  become_user: "{{ interactive_user.name }}"
+  ansible.builtin.command:
+    argv:
+      - "{{ interactive_user_home }}/.dhd/opt/bin/dhd-shdetect"
+  environment:
+    HOME: "{{ interactive_user_home }}"
+    DHD: "{{ interactive_user_home }}/.dhd"
+    PATH: "{{ interactive_user_home }}/.dhd/opt/bin:{{ ansible_env.PATH }}"
+  # dhd-shdetect rewrites its generated cache, including a generation timestamp.
+  changed_when: true
+  when:
+    - not interactive_user_disable_dhd
+    - interactive_user_run_shdetect | bool

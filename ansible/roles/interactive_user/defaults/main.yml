@@ -1,3 +1,5 @@
 ---
 
 interactive_user_disable_dhd: false
+# Regenerate DHD's own shell-detection cache after installing its dotfiles.
+interactive_user_run_shdetect: false
