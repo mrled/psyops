@@ -1,0 +1,4 @@
+---
+# Use CLT's actual Python, not Apple's /usr/bin/python3 developer-tool shim.
+# Installing/selecting an unlicensed full Xcode must not block Ansible modules.
+ansible_python_interpreter: /Library/Developer/CommandLineTools/usr/bin/python3
