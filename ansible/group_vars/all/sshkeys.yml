@@ -7,8 +7,6 @@ ssh_copy_id_keys:
 
 # A list of all my personal SSH keys
 global_personal_ssh_keys:
-  # Stored in 1Password
-
   # Created in Blink
   - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBO9NZWXsn9u329/Fzxt5vAU4InxG1UVoKQj4hBMsDtmDGLE8iBwXcTRCYmZvxIBMycHgO+R06JAOpjYNcy6mFlQ= copland-2026-blink-secure-enclave
   # Created in Shellfish
@@ -27,6 +25,9 @@ global_personal_ssh_keys:
   - sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIHv9NyFDCaeFHKN2UdIxfyVVQVVn7FmMuT9uD4OhGLYCAAAABHNzaDo= mrl@nullyork-yubi
   # Created in Blink
   - ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBJ1mQq+g3KaIQBpki7PKKiZpO9htnTEQ5pe55dU03pMgRgGrwMOHTsH9vxN8Cz5mb+yAzZJ0JPF14qZ30GwU8CA= neuofornia-2026-blink-secure-enclave
+
+  # Temp key for orocroix
+  - ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAACAQDsNRtvLsr5HrmuOLMp4GoXw09+wQzy5bIKEenHE5mtjQDKP9mMAd3l0XEjO6ekmFjCNtfKTsh4TeraDqjWIXaYjSNXlJ0PDAClO78QN6d1Zc5QuwxdVxFBliXk9hGY/42n8D6G44RLKdb3BQvUu2pQ04BCpsLB7rg0Ecf5PD7qAhaBnasm1Kcq3wfuNMCGRDff0bpH76MR0xPnfvTs9UjD7Ac/nZh2vhuN3Aup3pLENzDINde5CXkKnuosWV6da6JJM80/nWMDl3/ebUT4h5rzjbH62GNluHHRXfdIPPqNwO5oS+2/nZGKeoAEsBW32coM5mw0ODkNfHxdhJAQuGj+dNb79dNbKnktDSxKnOw1fRTU/N+C4Vv0gDckLCEMMkyRnwHaM+0hnBKf17yzXBn6PYhyGw7PaylZ7lXbasrjXBWKeELpVBKemjFlnVsM6VPiwcD+2ru6xViPDliug8BgQPyMxck/On5M/w7u4xOeavpXDsHjFWxo5yi9CWNVEObs/GzfA0UEOwY4L1ZNR1gyMyCUwy662xcwUCu71g2orgVjgEENHtF84izUTQiFkGZPg/DPs0b7MP3jkfRz5/CCZ8irZyIcevMhJwym9xRYcLcfCl6fb/pmtLWsu4/63oAzcxGodiMJhInLaLJp61Pgjq/d4XvyvS/Iln9AMsmNrQ== micahrl@orocroix
 
 # Agent identity, separate from personal keys; authorize only where explicitly needed.
 global_mindless_agent_ssh_keys:
