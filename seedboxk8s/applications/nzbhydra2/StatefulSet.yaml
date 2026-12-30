@@ -30,7 +30,7 @@ spec:
               mountPath: /import
       containers:
         # https://github.com/linuxserver/docker-nzbhydra2/releases
-        - image: ghcr.io/linuxserver/nzbhydra2:v9.6.0-ls122
+        - image: ghcr.io/linuxserver/nzbhydra2:v9.7.0-ls123
           name: nzbhydra2
           ports:
             - containerPort: 5076
